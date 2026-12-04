@@ -27,7 +27,7 @@ func newCustomHostModel(groupIndex int, returnTo screen) *customHostModel {
 	in.CharLimit = 512
 	in.Width = 60
 	in.Prompt = "host: "
-	in.Placeholder = "host1 user@host2 ..."
+	in.Placeholder = "host1 user@host2 web{1..3} ..."
 	in.Focus()
 	configureSearch(&in)
 	setSearchFocused(&in, true)
@@ -69,7 +69,11 @@ func (m *customHostModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 // submit sends send(hosts) for the typed hosts; with none it warns.
 func (m *customHostModel) submit(send func(hosts []string) tea.Msg) tea.Cmd {
 	m.toast = toast{}
-	hosts := strings.Fields(m.input.Value())
+	hosts, err := expandHosts(m.input.Value())
+	if err != nil {
+		m.toast = toast{text: err.Error(), level: toastWarn}
+		return nil
+	}
 	if len(hosts) == 0 {
 		m.toast = toast{text: "host required", level: toastWarn}
 		return nil

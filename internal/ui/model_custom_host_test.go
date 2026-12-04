@@ -34,6 +34,10 @@ func TestCustomHostKeys(t *testing.T) {
 		{"esc cancels", 0, "a", "esc", customHostCancelMsg{}},
 		{"enter connects to the typed hosts", 1, " a  b ", "enter",
 			customHostConnectMsg{returnTo: screenGroups, groupIndex: 1, hosts: []string{"a", "b"}}},
+		{"enter expands braces", 1, "web{1..2} db{a,b}", "enter",
+			customHostConnectMsg{returnTo: screenGroups, groupIndex: 1, hosts: []string{"web1", "web2", "dba", "dbb"}}},
+		{"ctrl+g expands braces", 1, "web{1..2}", "ctrl+g",
+			customHostDoneMsg{returnTo: screenGroups, groupIndex: 1, hosts: []string{"web1", "web2"}}},
 		{"enter without a group", -1, "a", "enter",
 			customHostConnectMsg{returnTo: screenGroups, groupIndex: -1, hosts: []string{"a"}}},
 		{"enter needs a host", 0, "  ", "enter", nil},
@@ -81,6 +85,19 @@ func TestCustomHostClearsTheWarningOnSubmit(t *testing.T) {
 	}
 }
 
+func TestCustomHostWarnsOnTooManyHosts(t *testing.T) {
+	for _, k := range []string{"enter", "ctrl+g"} {
+		t.Run(k, func(t *testing.T) {
+			m := customHost(0)
+			typeText(m, "web{1..5000}")
+			if _, cmd := m.Update(hk(k)); cmd != nil {
+				t.Fatalf("got %#v, want no message", cmd())
+			}
+			screenShows(t, m, []string{"more than 1000 hosts"})
+		})
+	}
+}
+
 // Ctrl+a belongs to the text field: it moves the cursor to the line start.
 func TestCustomHostCtrlAMovesToLineStart(t *testing.T) {
 	m := customHost(0)
@@ -95,7 +112,7 @@ func TestCustomHostCtrlAMovesToLineStart(t *testing.T) {
 func TestCustomHostView(t *testing.T) {
 	m := customHost(0)
 	m.parentCrumb = "Groups > web"
-	screenShows(t, m, []string{"Groups > web > Connect", "host1 user@host2 ...",
+	screenShows(t, m, []string{"Groups > web > Connect", "host1 user@host2 web{1..3} ...",
 		"⏎ connect  Ctrl+g add to group  Esc cancel"})
 	typeText(m, "ab")
 	screenShows(t, m, []string{"host: ab"}, "host1 user@host2")
