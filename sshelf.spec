@@ -64,6 +64,9 @@ install -Dpm 0644 _sshelf %{buildroot}%{_datadir}/zsh/site-functions/_sshelf
 %{_datadir}/zsh/site-functions/_sshelf
 
 %changelog
+* Fri Dec 04 2026 Al Bashkir <41126916+al-bashkir@users.noreply.github.com> - 0.5.0-1
+- Expand bash-style braces in the custom host prompt, such as web0{1..4} and web0{1,4,6}
+
 * Fri Nov 27 2026 Al Bashkir <41126916+al-bashkir@users.noreply.github.com> - 0.4.0-1
 - Press w in the connect question to open the hosts in several tmux windows, at most connect_confirm_threshold panes each
 
