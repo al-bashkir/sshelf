@@ -26,7 +26,7 @@ Hosts:
 - `Space` toggle selection.
 - `Ctrl+a` select all, `Ctrl+d` clear selection.
 - `Ctrl+o` connect with custom command (inline popup).
-- `c` connect to custom host (popup); in the popup `Ctrl+g` adds the typed hosts to a group.
+- `c` connect to custom host (popup); in the popup `Ctrl+g` adds the typed hosts to a group. The popup expands bash-style braces, as the shell does for xpanes: `web0{1..4}`, `web0{1,4,6}`, `web{08..10}`, `web-{a..c}`, nested and combined groups. A brace that is not a valid group stays as typed. More than 1000 hosts after expansion shows a warning.
 - `a` add selected hosts to group (group picker).
 - `e` edit host config (popup).
 - `y` copy host config (only if a `[[hosts]]` override exists).
