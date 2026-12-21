@@ -39,7 +39,7 @@ func TestSaveWritesThroughSymlink(t *testing.T) {
 	}
 }
 
-// A group that uses no pin or place gets no lines about them.
+// A host or group that uses no tags, pin or place gets no lines about them.
 func TestSaveInventoryOmitsUnusedKeys(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "hosts.toml")
 	inv := Inventory{Hosts: []Host{{Host: "web"}}, Groups: []Group{{Name: "prod"}}}
@@ -50,7 +50,7 @@ func TestSaveInventoryOmitsUnusedKeys(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, key := range []string{"pinned", "order "} {
+	for _, key := range []string{"tags", "pinned", "order "} {
 		if strings.Contains(string(b), key) {
 			t.Errorf("saved file has %q:\n%s", key, b)
 		}

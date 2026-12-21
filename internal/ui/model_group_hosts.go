@@ -19,6 +19,7 @@ type groupHostsModel struct {
 	hostSelectList
 	listScreen
 	groupDelete
+	tagPrompt
 
 	groupIndex int
 	group      config.Group
@@ -65,6 +66,8 @@ func (m *groupHostsModel) overlayKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 		return nil, true
 	case m.cmdPrompt:
 		return handleCmdPromptKey(msg, &m.cmdPrompt, &m.cmdInput, &m.toast, m.handleConnectWithRemoteCommand), true
+	case m.tagHost != "":
+		return m.tagKey(msg), true
 	case m.confirmRemove:
 		return m.removeKey(msg), true
 	case m.confirmDelete:
@@ -136,6 +139,7 @@ func (m *groupHostsModel) keyActions() []keyAction {
 		{keys: km.HostConfig, inList: true, run: m.byRow(
 			func(r groupRow) tea.Cmd { return msgCmd(openGroupFormMsg{index: r.index, returnTo: screenGroupHosts}) },
 			func() tea.Cmd { return openHostConfigCmd(m.currentHost(), screenGroupHosts, &m.toast) })},
+		{keys: km.Tags, inList: true, run: func() tea.Cmd { return m.openTags(m.currentHost(), &m.listScreen) }},
 		{keys: km.Copy, inList: true, run: m.byRow(
 			func(r groupRow) tea.Cmd { return copyGroupCmd(m.opts.Inventory, r.index, screenGroupHosts) },
 			func() tea.Cmd {
@@ -215,6 +219,9 @@ func (m *groupHostsModel) View() string {
 	if v, ok := m.overlayView("Group Hosts", m.helpKeys, "Connect and run a remote command (keeps session open)."); ok {
 		return v
 	}
+	if m.tagHost != "" {
+		return m.tagView(m.width, m.height, groupTrail(m.group))
+	}
 	crumb := breadcrumbTitle(strings.TrimSuffix(groupTrail(m.group), " > "+m.group.Name), m.group.Name)
 	if m.confirmRemove || m.confirmDelete {
 		dot := statusDot(false)
@@ -223,7 +230,7 @@ func (m *groupHostsModel) View() string {
 	right := m.status()
 	footer := m.hintFooter("↵ open/connect  ␣ select  esc back  ? help",
 		"↵ open/connect  O pane  ·  ␣ select  o panes  C all  ·  Ctrl+o cmd  a add  ·  p pin  J/K move",
-		"e edit  c custom  d delete  y copy  n new group  ·  Alt+1 hosts  Alt+3 settings  esc back  ? help")
+		"e edit  t tags  c custom  d delete  y copy  n new group  ·  Alt+1 hosts  esc back  ? help")
 	return renderBreadcrumbTabBox(m.width, m.height, crumb, searchHeader(&m.search, m.width, right), right,
 		m.listOrEmpty(func() string { return m.emptyView("No hosts in this group.", "a — add hosts") }), footer)
 }
@@ -299,6 +306,7 @@ func (m *groupHostsModel) helpKeys() helpMap {
 				m.keymap.AddHosts,
 				m.keymap.CustomHost,
 				m.keymap.HostConfig,
+				m.keymap.Tags,
 				m.keymap.Copy,
 				m.keymap.PinGroup,
 				m.keymap.MoveUp,

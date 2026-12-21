@@ -38,8 +38,8 @@ type Inventory struct {
 	sum fileSum // file contents as last loaded or saved; guards against lost writes
 }
 
-// Host is a per-host override (inherits from [defaults]).
-// It is intentionally minimal (SSH args only) and applies by exact host match.
+// Host is a per-host override (inherits from [defaults]) and the host's tags.
+// It is intentionally minimal and applies by exact host match.
 // Example TOML:
 //
 //	[[hosts]]
@@ -48,12 +48,14 @@ type Inventory struct {
 //	port = 22
 //	identity_file = "~/.ssh/id_ed25519"
 //	extra_args = ["-o", "ServerAliveInterval=30"]
+//	tags = ["prod", "db"]
 type Host struct {
 	Host         string   `toml:"host"`
 	User         string   `toml:"user"`
 	Port         int      `toml:"port"`
 	IdentityFile string   `toml:"identity_file"`
 	ExtraArgs    []string `toml:"extra_args"`
+	Tags         []string `toml:"tags,omitempty"` // words to search by and show; no effect on SSH
 	Hidden       bool     `toml:"hidden,omitempty"`
 }
 

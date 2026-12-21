@@ -131,12 +131,13 @@ func cmdPromptCrumb(prefix string, targets []string) string {
 	return fmt.Sprintf("%s > %d selected", prefix, len(targets))
 }
 
-// newCmdPromptInput builds the remote-command input, sized for its modal.
-func newCmdPromptInput(totalW, totalH int) textinput.Model {
+// newPromptInput builds the input of a one-line prompt (remote command,
+// tags), sized for its modal.
+func newPromptInput(prompt, placeholder string, totalW, totalH int) textinput.Model {
 	in := textinput.New()
 	in.CharLimit = 512
-	in.Prompt = "cmd: "
-	in.Placeholder = "run on remote, keep session open"
+	in.Prompt = prompt
+	in.Placeholder = placeholder
 
 	mw, mh := modalSize(totalW, totalH, cmdPromptMaxW, cmdPromptMaxH, cmdPromptMarginW, cmdPromptMarginH)
 	innerW, _ := frameInnerSize(mw, mh)

@@ -133,7 +133,7 @@ func TestRowpComposeRow(t *testing.T) {
 
 func TestRowpHostLikeRow(t *testing.T) {
 	host := func(width int, active, selected, hasCfg, hidden bool) string {
-		return renderHostLikeRow(width, active, selected, "alpha", hasCfg, hidden, []int{0})
+		return renderHostLikeRow(width, active, hostRow{host: "alpha", selected: selected, hasCfg: hasCfg, hidden: hidden, matchedIndexes: []int{0}})
 	}
 	rowpCheck(t, true, []rowpCase{
 		{"inactive", host(20, false, false, false, false), "  ◻ alpha"},
@@ -340,12 +340,15 @@ func TestRowpColour(t *testing.T) {
 		{"dim row", composeRow(20, false, "  ", "alpha", "", 0, nil, true), "  " + dim.Render("alpha")},
 		{"dim active row", composeRow(20, true, "▸ ", "alpha", "", 0, nil, true), act("▸ "+dim.Render("alpha")+bar, 20)},
 
-		{"host", renderHostLikeRow(20, false, false, "alpha", false, false, []int{0}), "  " + box + " " + hl("a") + "lpha"},
-		{"host selected", renderHostLikeRow(20, false, true, "alpha", false, false, nil), "  " + tick + " alpha"},
-		{"host config", renderHostLikeRow(20, false, false, "alpha", true, false, nil), "  " + box + " alpha" + cfg},
-		{"host hidden", renderHostLikeRow(20, false, false, "alpha", false, true, []int{0}), "  " + box + " " + dim.Render("⊘ alpha")},
-		{"host active", renderHostLikeRow(20, true, true, "alpha", true, false, []int{1}), act("▸ ◼ a"+ul("l")+bar+"pha  ⚙ ", 20)},
-		{"host hidden active", renderHostLikeRow(20, true, false, "alpha", false, true, []int{0}), act("▸ ◻ ⊘ alpha", 20)},
+		{"host", renderHostLikeRow(20, false, hostRow{host: "alpha", matchedIndexes: []int{0}}), "  " + box + " " + hl("a") + "lpha"},
+		{"host selected", renderHostLikeRow(20, false, hostRow{host: "alpha", selected: true}), "  " + tick + " alpha"},
+		{"host config", renderHostLikeRow(20, false, hostRow{host: "alpha", hasCfg: true}), "  " + box + " alpha" + cfg},
+		{"host hidden", renderHostLikeRow(20, false, hostRow{host: "alpha", hidden: true, matchedIndexes: []int{0}}), "  " + box + " " + dim.Render("⊘ alpha")},
+		{"host active", renderHostLikeRow(20, true, hostRow{host: "alpha", selected: true, hasCfg: true, matchedIndexes: []int{1}}),
+			act("▸ ◼ a"+ul("l")+bar+"pha  ⚙ ", 20)},
+		{"host hidden active", renderHostLikeRow(20, true, hostRow{host: "alpha", hidden: true, matchedIndexes: []int{0}}), act("▸ ◻ ⊘ alpha", 20)},
+		{"host tag", renderHostLikeRow(20, false, hostRow{host: "alpha", tags: []string{hl(" db ")}}), "  " + box + " alpha " + hl(" db ")},
+		{"host tag active", renderHostLikeRow(20, true, hostRow{host: "alpha", tags: []string{hl(" db ")}}), act("▸ ◻ alpha "+hl(" db ")+bar, 20)},
 
 		{"group", renderGroupRow(20, false, groupRow{name: "db", hostCount: 2, matchedIndexes: []int{0}}), "  " + hl("d") + "b" + two},
 		{"group active", renderGroupRow(20, true, groupRow{name: "db", hostCount: 2, matchedIndexes: []int{1}}), act("▸ d"+ul("b")+bar+"  2 ", 20)},
@@ -418,8 +421,8 @@ func TestRowpColourActiveRowKeepsTheBar(t *testing.T) {
 		{"two marks", renderSimpleRow(20, true, "alpha", []int{0, 4}), "aa", 20},
 		{"mark before the badge", renderGroupRow(20, true, groupRow{name: "db", hostCount: 2, matchedIndexes: []int{1}}), "b", 20},
 		{"pinned group", renderGroupRow(20, true, groupRow{name: "db", hostCount: 2, pinned: true}), "", 20},
-		{"host with a badge", renderHostLikeRow(20, true, true, "alpha", true, false, []int{1}), "l", 20},
-		{"hidden host drops marks", renderHostLikeRow(20, true, false, "alpha", false, true, []int{0}), "", 20},
+		{"host with a badge", renderHostLikeRow(20, true, hostRow{host: "alpha", selected: true, hasCfg: true, matchedIndexes: []int{1}}), "l", 20},
+		{"hidden host drops marks", renderHostLikeRow(20, true, hostRow{host: "alpha", hidden: true, matchedIndexes: []int{0}}), "", 20},
 		{"mark on the cut", composeRow(6, true, "▸ ", "alpha", "", 0, []int{2, 3}, false), "p…", 6},
 		{"cyrillic", renderSimpleRow(20, true, "прод", rowpMarks("од", "прод")), "од", 20},
 		{"wide letters", renderSimpleRow(20, true, "日本語", rowpMarks("本", "日本語")), "本", 20},

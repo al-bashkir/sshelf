@@ -13,7 +13,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-// hostsHelp opens the Hosts help (39 lines) in a w x h window.
+// hostsHelp opens the Hosts help (40 lines) in a w x h window.
 func hostsHelp(w, h int) *hostsModel {
 	m := hostsScreen(nil)
 	m.Update(tea.WindowSizeMsg{Width: w, Height: h})
@@ -34,7 +34,7 @@ func TestHelpSectionsSkipDisabledKeys(t *testing.T) {
 }
 
 func TestHelpShowsEveryKeyWhenItFits(t *testing.T) {
-	for _, h := range []int{80, 43} { // 43: 39 lines, border and padding
+	for _, h := range []int{80, 44} { // 44: 40 lines, border and padding
 		screenShows(t, hostsHelp(100, h),
 			[]string{"Hosts keybindings", "  Navigation", "q  quit", "Esc/? close  j/k scroll"}, "%")
 	}
@@ -64,7 +64,7 @@ func TestHelpBeforeTheWindowSize(t *testing.T) {
 }
 
 func TestHelpFitsTheWindow(t *testing.T) {
-	for _, s := range [][2]int{{100, 80}, {100, 43}, {100, 42}, {100, 30}, {100, 12}, {32, 12}, {31, 12}, {26, 12}, {20, 12}} {
+	for _, s := range [][2]int{{100, 80}, {100, 44}, {100, 43}, {100, 30}, {100, 12}, {32, 12}, {31, 12}, {26, 12}, {20, 12}} {
 		lines := strings.Split(plainView(hostsHelp(s[0], s[1])), "\n")
 		if len(lines) > s[1] {
 			t.Errorf("%dx%d: help is %d rows tall", s[0], s[1], len(lines))
