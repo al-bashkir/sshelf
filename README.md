@@ -80,10 +80,11 @@ Key bindings:
 | `H` | Show / hide hidden hosts |
 | `p` | Pin / unpin a group: pinned groups come first |
 | `K`, `J` (or `Shift+↑`, `Shift+↓`) | Move a group up / down in its list |
-| `Ctrl+F`, `/` | Focus search bar |
+| `Ctrl+F`, `/` | Focus search bar; `#prod` finds the hosts tagged `prod` |
 | `Tab` | Toggle focus between search and list |
 | `Esc` | Clear search / deselect / back |
 | `e` | Edit host config |
+| `t` | Set the tags of the host |
 | `r` | Reload known_hosts |
 | `Alt+1` | Switch to Hosts tab |
 | `Alt+2` | Switch to Groups tab |
@@ -221,6 +222,7 @@ user = "admin"
 port = 2222
 identity_file = "~/.ssh/db01_ed25519"
 extra_args = ["-o", "ServerAliveInterval=30"]
+tags = ["prod", "db"]  # optional; search with #prod
 hidden = false  # set true to hide from the list (toggle with Ctrl+H)
 
 [[groups]]

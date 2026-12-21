@@ -25,6 +25,7 @@ type hostRow struct {
 	selected       bool
 	hasCfg         bool
 	hidden         bool
+	tags           []string // rendered (see tagChips)
 	matchedIndexes []int
 }
 
@@ -43,8 +44,7 @@ func (d hostDelegate) Render(w io.Writer, m list.Model, index int, item list.Ite
 		groupsDelegate{}.Render(w, m, index, g)
 		return
 	}
-	row := item.(hostRow)
-	fmt.Fprint(w, renderHostLikeRow(m.Width(), index == m.Index(), row.selected, row.host, row.hasCfg, row.hidden, row.matchedIndexes))
+	fmt.Fprint(w, renderHostLikeRow(m.Width(), index == m.Index(), item.(hostRow)))
 }
 
 type knownHostsReloadMsg struct {
@@ -55,6 +55,7 @@ type knownHostsReloadMsg struct {
 type hostsModel struct {
 	hostSelectList
 	listScreen
+	tagPrompt
 
 	reloading   bool
 	showHidden  bool
@@ -106,6 +107,8 @@ func (m *hostsModel) overlayKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 		return nil, true
 	case m.cmdPrompt:
 		return handleCmdPromptKey(msg, &m.cmdPrompt, &m.cmdInput, &m.toast, m.handleConnectWithRemoteCommand), true
+	case m.tagHost != "":
+		return m.tagKey(msg), true
 	}
 	if handled, cmd := handleConfirmQuit(msg, &m.confirmQuit, &m.toast, &m.quitting, true); handled {
 		return cmd, true
@@ -144,6 +147,7 @@ func (m *hostsModel) keyActions() []keyAction {
 			return msgCmd(openCustomHostMsg{returnTo: screenHosts, groupIndex: -1})
 		}},
 		{keys: km.HostConfig, inList: true, run: func() tea.Cmd { return openHostConfigCmd(m.currentHost(), screenHosts, &m.toast) }},
+		{keys: km.Tags, inList: true, run: func() tea.Cmd { return m.openTags(m.currentHost(), &m.listScreen) }},
 		{keys: km.Copy, inList: true, run: func() tea.Cmd {
 			return copyHostConfigCmd(m.opts.Inventory, m.currentHost(), screenHosts, &m.toast)
 		}},
@@ -271,6 +275,7 @@ func (m *hostsModel) helpKeys() helpMap {
 			{title: "Editing", keys: []key.Binding{
 				m.keymap.CustomHost,
 				m.keymap.HostConfig,
+				m.keymap.Tags,
 				m.keymap.AddHosts,
 				m.keymap.Copy,
 				m.keymap.HideHost,

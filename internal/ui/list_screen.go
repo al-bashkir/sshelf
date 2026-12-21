@@ -72,7 +72,7 @@ func (s *listScreen) openCmdPromptFor(prefix string, targets []string) tea.Cmd {
 // openCmdPromptTitled opens the remote-command prompt titled title.
 func (s *listScreen) openCmdPromptTitled(title string) tea.Cmd {
 	s.cmdPromptCrumb = title
-	s.cmdInput = newCmdPromptInput(s.width, s.height)
+	s.cmdInput = newPromptInput("cmd: ", "run on remote, keep session open", s.width, s.height)
 	s.cmdPrompt = true
 	return nil
 }
@@ -93,7 +93,7 @@ func (s *listScreen) overlayView(helpTitle string, help func() helpMap, cmdHint 
 	case s.showHelp:
 		return renderHelpModalWithVP(s.width, s.height, helpTitle, help(), &s.helpVP), true
 	case s.cmdPrompt:
-		return renderCmdPromptModal(s.width, s.height, s.cmdPromptCrumb, cmdHint, s.cmdInput), true
+		return renderPromptModal(s.width, s.height, breadcrumbTitle(s.cmdPromptCrumb, "Command"), cmdHint, s.cmdInput, "⏎ connect  Esc cancel"), true
 	case s.confirmConnect:
 		box := connectConfirmBox(max(0, s.width-4), s.confirmConnectHosts, s.confirmConnectPerWindow)
 		return lipgloss.Place(s.width, s.height, lipgloss.Center, lipgloss.Center, box), true

@@ -2,7 +2,6 @@ package ui
 
 import (
 	"slices"
-	"strings"
 
 	"github.com/al-bashkir/sshelf/internal/config"
 	"github.com/charmbracelet/bubbles/list"
@@ -44,15 +43,12 @@ func (s *hostSelectList) setListItems(idx hostIndex, markHidden bool) {
 	l := s.l
 	items := make([]list.Item, 0, len(s.filtered))
 	for _, h := range s.filtered {
-		_, hasCfg := idx.lookup(h)
-		hidden := markHidden && idx.isHidden(h)
-		items = append(items, hostRow{
+		items = append(items, idx.badges(hostRow{
 			host:           h,
 			selected:       s.selected[h],
-			hasCfg:         hasCfg,
-			hidden:         hidden,
+			hidden:         markHidden && idx.isHidden(h),
 			matchedIndexes: s.matchIdxes[h],
-		})
+		}))
 	}
 	l.SetItems(items)
 }
@@ -67,23 +63,6 @@ func (s *hostSelectList) refreshVisibleSelection() {
 			continue // a subgroup row
 		}
 		row.selected = s.selected[row.host]
-		items[i] = row
-	}
-	l.SetItems(items)
-}
-
-// refreshVisibleBadges updates hasCfg badges on visible list items. The
-// item count does not change, so SetItems keeps the cursor.
-func (s *hostSelectList) refreshVisibleBadges(inv config.Inventory) {
-	l := s.l
-	items := l.Items()
-	hidx := newHostIndex(inv)
-	for i := range items {
-		row, ok := items[i].(hostRow)
-		if !ok {
-			continue // a subgroup row
-		}
-		_, row.hasCfg = hidx.lookup(row.host)
 		items[i] = row
 	}
 	l.SetItems(items)
@@ -161,26 +140,43 @@ func (s *hostSelectList) selectedHosts() []string {
 	return out
 }
 
-// filter fuzzy-filters hosts, optionally excludes entries, and preserves
-// cursor position. excludeHidden drops hidden hosts from the result; markHidden
-// flags them for display and counts them in hiddenN.
+// match returns the hosts that match query, and sets matchIdxes. A "#tag"
+// word keeps the hosts with that tag. The other words fuzzy-match the host
+// name, best first; the hosts with a tag like them come after.
+func (s *hostSelectList) match(query string, idx hostIndex) []string {
+	name, tags := splitQuery(query)
+	tagsOf := func(host string) []string { hc, _ := idx.lookup(host); return hc.Tags }
+
+	s.matchIdxes = nil
+	out := slices.Clone(s.allHosts)
+	if name != "" {
+		matches := fuzzy.Find(name, s.allHosts)
+		out = make([]string, 0, len(matches))
+		s.matchIdxes = make(map[string][]int, len(matches))
+		for _, match := range matches {
+			out = append(out, match.Str)
+			s.matchIdxes[match.Str] = match.MatchedIndexes // a match marks at least one letter
+		}
+		for _, h := range s.allHosts {
+			if s.matchIdxes[h] == nil && hasTag(tagsOf(h), name) {
+				out = append(out, h)
+			}
+		}
+	}
+	for _, tag := range tags {
+		out = slices.DeleteFunc(out, func(h string) bool { return !hasTag(tagsOf(h), tag) })
+	}
+	return out
+}
+
+// filter shows the hosts that match query (see match), optionally excludes
+// entries, and preserves cursor position. excludeHidden drops hidden hosts
+// from the result; markHidden flags them for display and counts them in
+// hiddenN.
 func (s *hostSelectList) filter(query string, inv config.Inventory, excludeHidden, markHidden bool) {
 	prevHost := s.currentHost()
 	idx := newHostIndex(inv)
-
-	query = strings.TrimSpace(query)
-	s.matchIdxes = nil
-	if query == "" {
-		s.filtered = append([]string(nil), s.allHosts...)
-	} else {
-		matches := fuzzy.Find(query, s.allHosts)
-		s.filtered = make([]string, 0, len(matches))
-		s.matchIdxes = make(map[string][]int, len(matches))
-		for _, match := range matches {
-			s.filtered = append(s.filtered, match.Str)
-			s.matchIdxes[match.Str] = match.MatchedIndexes // a match marks at least one letter
-		}
-	}
+	s.filtered = s.match(query, idx)
 
 	if excludeHidden {
 		visible := make([]string, 0, len(s.filtered))

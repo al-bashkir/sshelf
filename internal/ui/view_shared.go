@@ -40,18 +40,18 @@ func pickerStatusLine(left string, l *list.Model, query string, t toast) string 
 	return left + "  " + statusOK.Render(searchInfo)
 }
 
-// renderCmdPromptModal renders the "connect with remote command" modal overlay.
-// parentCrumb is the breadcrumb prefix (e.g. "Hosts", "Groups > web").
-// description is the instructional text shown above the input.
-func renderCmdPromptModal(totalW, totalH int, parentCrumb, description string, cmdInput textinput.Model) string {
+// renderPromptModal renders a one-line prompt as a modal overlay: "connect
+// with remote command", or the tags of a host. description is the text above
+// the input; keys are the key hints below it.
+func renderPromptModal(totalW, totalH int, title, description string, input textinput.Model, keys string) string {
 	mw, mh := modalSize(totalW, totalH, cmdPromptMaxW, cmdPromptMaxH, cmdPromptMarginW, cmdPromptMarginH)
 	var b strings.Builder
 	b.WriteString(description)
 	b.WriteString("\n\n")
-	b.WriteString(cmdInput.View())
+	b.WriteString(input.View())
 	b.WriteString("\n")
-	b.WriteString(styledFooter("⏎ connect  Esc cancel"))
-	box := renderFocusedFrame(mw, mh, breadcrumbTitle(parentCrumb, "Command"), "", strings.TrimRight(b.String(), "\n"), "")
+	b.WriteString(styledFooter(keys))
+	box := renderFocusedFrame(mw, mh, title, "", strings.TrimRight(b.String(), "\n"), "")
 	return placeCentered(totalW, totalH, box)
 }
 

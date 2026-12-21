@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/al-bashkir/sshelf/internal/config"
@@ -409,19 +410,38 @@ func (msg hostFormSaveMsg) apply(m *appModel) tea.Cmd {
 		}
 		return nil
 	}
-	// The saved config changes the has-config badge on every host list.
-	m.hosts.refreshVisibleBadges(m.opts.Inventory)
-	m.hosts.reapplyFilter()
-	if m.gh != nil {
-		m.gh.refreshVisibleBadges(m.opts.Inventory)
-	}
-	if m.picker != nil {
-		m.picker.refreshVisibleBadges(m.opts.Inventory)
-	}
+	m.showHostConfigs()
 	m.toastOn(m.hostFormReturnTo, toast{text: "saved", level: toastOK})
 	m.hostForm = nil
 	m.screen = m.hostFormReturnTo
 	return nil
+}
+
+func (msg setTagsMsg) apply(m *appModel) tea.Cmd {
+	i, hc := findHostConfig(m.opts.Inventory, msg.host)
+	if slices.Equal(hc.Tags, msg.tags) {
+		return nil // a host with no config must not get an empty one
+	}
+	hc.Tags = msg.tags
+	if err := m.saveHostConfig(i, hc); err != nil {
+		m.toastOn(m.screen, toast{text: err.Error(), level: toastErr})
+		return nil
+	}
+	m.showHostConfigs()
+	m.toastOn(m.screen, toast{text: "saved", level: toastOK})
+	return nil
+}
+
+// showHostConfigs shows the saved host configs on every host list: the
+// has-config badge, the tags and the hosts that a tag search finds.
+func (m *appModel) showHostConfigs() {
+	m.hosts.reapplyFilter()
+	if m.gh != nil {
+		m.gh.applyFilter(m.gh.search.Value())
+	}
+	if m.picker != nil {
+		m.picker.applyFilter(m.picker.search.Value())
+	}
 }
 
 func (msg toggleHiddenHostMsg) apply(m *appModel) tea.Cmd {

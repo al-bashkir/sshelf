@@ -198,7 +198,7 @@ func TestGroupHostsView(t *testing.T) {
 
 	m = groupHostsScreen(0, nil)
 	checkFooters(t, m, footerCases("↵ open/connect  ␣ select  esc back  ? help",
-		"↵ open/connect  O pane  ·  ␣ select", "e edit  c custom  d delete"))
+		"↵ open/connect  O pane  ·  ␣ select", "e edit  t tags  c custom  d delete"))
 
 	// The remove question keeps the crumb, drops the counts and the footer.
 	m = groupHostsScreen(0, nil)

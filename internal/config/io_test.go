@@ -84,6 +84,7 @@ func TestSaveInventoryThenLoadRoundTrip(t *testing.T) {
 		Port:         2222,
 		IdentityFile: "~/.ssh/db1_ed25519",
 		ExtraArgs:    []string{"-o", "ServerAliveInterval=30"},
+		Tags:         []string{"db", "prod"},
 	}}
 	inv.Groups = []Group{{
 		Name:         "prod",

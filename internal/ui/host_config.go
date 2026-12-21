@@ -94,12 +94,14 @@ func flagHidden(inv config.Inventory, host string, hidden bool) (config.Inventor
 type hostIndex struct {
 	cfg    map[string]config.Host
 	hidden map[string]struct{}
+	chips  map[string]string // tag -> how a row shows it
 }
 
 func newHostIndex(inv config.Inventory) hostIndex {
 	x := hostIndex{
 		cfg:    make(map[string]config.Host, len(inv.Hosts)),
 		hidden: make(map[string]struct{}, len(inv.HiddenHosts)),
+		chips:  tagChips(inv),
 	}
 	for _, h := range inv.Hosts {
 		k := strings.TrimSpace(h.Host)
@@ -127,6 +129,17 @@ func (x hostIndex) lookup(host string) (config.Host, bool) {
 		return hc, ok
 	}
 	return config.Host{}, false
+}
+
+// badges fills in what row shows of its host's config: that it has one, and
+// its tags.
+func (x hostIndex) badges(row hostRow) hostRow {
+	hc, ok := x.lookup(row.host)
+	row.hasCfg, row.tags = ok, nil
+	for _, t := range hc.Tags {
+		row.tags = append(row.tags, x.chips[t])
+	}
+	return row
 }
 
 func (x hostIndex) isHidden(host string) bool {

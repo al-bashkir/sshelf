@@ -65,6 +65,7 @@ user = "admin"
 port = 2222
 identity_file = "~/.ssh/db01_ed25519"
 extra_args = ["-o", "ServerAliveInterval=30"]
+tags = ["prod", "db"]    # optional: words to search by; no effect on SSH
 hidden = false           # when true, hides this host from the Hosts list
 
 [[groups]]
@@ -115,6 +116,11 @@ Pins and order:
 - `pinned` and `order` sort the groups in one parent: the pinned groups first, then the others; in each part, the groups with an `order` by it, then the rest by name.
 - They change only what the UI lists. They never change which settings a host uses, or the order in which hosts open: both go by group name.
 - A group that moves to another parent loses its `order`. To sort a list by name again, delete its `order` lines.
+
+Tags:
+
+- A tag is a word without spaces or commas. `Prod` and `prod` are two tags, but a search ignores case.
+- Tags sit in the `[[hosts]]` entry, so a host that has only tags also shows the ⚙ badge. A `[host]:port` entry of `known_hosts` shows the tags of `host`, as it uses its other settings.
 
 Notes:
 

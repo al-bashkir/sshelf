@@ -29,11 +29,20 @@ Hosts:
 - `c` connect to custom host (popup); in the popup `Ctrl+g` adds the typed hosts to a group. The popup expands bash-style braces, as the shell does for xpanes: `web0{1..4}`, `web0{1,4,6}`, `web{08..10}`, `web-{a..c}`, nested and combined groups. A brace that is not a valid group stays as typed. More than 1000 hosts after expansion shows a warning.
 - `a` add selected hosts to group (group picker). The picker shows the groups as a folder tree, each subgroup indented under its parent, in the order of the Groups tab. A search shows the matches by their path (`prod/web/`).
 - `e` edit host config (popup).
+- `t` set the tags of the host under the cursor (popup, also in Group Hosts): words separated by spaces or commas. `Enter` saves, `Esc` cancels; an empty line removes all tags.
 - `y` copy host config (only if a `[[hosts]]` override exists).
 - `o` open in one tmux window with panes.
 - `r` reload known_hosts (disabled when `defaults.load_known_hosts=false`).
 - `Ctrl+h` hide/unhide current host.
 - `H` toggle display of hidden hosts.
+
+Tags (Hosts, Group Hosts and the host picker):
+
+- Each host row shows its tags after the name. Tags that do not fit are counted: `+2`.
+- In a search, a word that starts with `#` keeps the hosts with a tag that starts with it: `#prod`. Several words narrow the search: `#prod #db web` shows the hosts tagged `prod` and `db` with a name that matches `web`.
+- A search without `#` matches host names first, then the hosts with a tag that starts with it.
+- Each tag has its own background color. The name of the tag picks it from 20 colors, so it stays the same from run to run. If another tag already has that color, the tag takes the next free one; with more than 20 tags, some share a color.
+- The text is black, and the colors come from the fixed part of the 256-color palette, so a tag reads the same in every theme: the contrast is 7:1 or more. A 16-color terminal shows black text on the nearest of its own colors, so more tags look the same there.
 
 Groups:
 

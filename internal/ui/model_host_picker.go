@@ -3,7 +3,6 @@ package ui
 import (
 	"fmt"
 
-	"github.com/al-bashkir/sshelf/internal/sshcmd"
 	"github.com/charmbracelet/bubbles/key"
 	"github.com/charmbracelet/bubbles/list"
 	tea "github.com/charmbracelet/bubbletea"
@@ -21,20 +20,14 @@ type hostPickerModel struct {
 }
 
 func newHostPickerModel(opts Options) *hostPickerModel {
-	all := append([]string(nil), opts.Hosts...)
-	items := make([]list.Item, 0, len(all))
-	for _, h := range all {
-		_, ok := sshcmd.FindHostConfig(opts.Inventory.Hosts, h)
-		items = append(items, hostRow{host: h, hasCfg: ok})
-	}
-
-	l := list.New(items, hostDelegate{}, 0, 0)
+	l := list.New(nil, hostDelegate{}, 0, 0) // items come from applyFilter below
 	l.Title = "Add hosts"
 	m := &hostPickerModel{
-		hostSelectList: newHostSelectList(all),
+		hostSelectList: newHostSelectList(opts.Hosts),
 		pickerScreen:   newPickerScreen(opts, l),
 	}
 	m.bindList(&m.list)
+	m.applyFilter("")
 	return m
 }
 

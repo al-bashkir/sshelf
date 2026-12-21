@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 
@@ -122,14 +123,14 @@ func fitRowText(width int, active bool, prefix, text, suffix string, suffixW int
 	return truncateFade(text, avail), suffix
 }
 
-func renderHostLikeRow(width int, active bool, selected bool, host string, hasCfg bool, hidden bool, matchedIndexes []int) string {
+func renderHostLikeRow(width int, active bool, r hostRow) string {
 	checked := "◻"
-	if selected {
+	if r.selected {
 		checked = "◼"
 	}
 	if !active {
 		// Style only on inactive rows; active rows get uniform rowActiveStyle.
-		if selected {
+		if r.selected {
 			checked = checkedStyle.Render(checked)
 		} else {
 			checked = uncheckedStyle.Render(checked)
@@ -140,7 +141,7 @@ func renderHostLikeRow(width int, active bool, selected bool, host string, hasCf
 	// Always reserve the badge's styled width, active or not, so the host
 	// name column does not shift when the cursor moves.
 	suffix, suffixW := "", 0
-	if hasCfg {
+	if r.hasCfg {
 		styledCfg := " " + badgeCfgStyle.Render("⚙")
 		suffixW = lipgloss.Width(styledCfg)
 		suffix = styledCfg
@@ -152,10 +153,19 @@ func renderHostLikeRow(width int, active bool, selected bool, host string, hasCf
 
 	// Hidden hosts get a ⊘ marker. That shifts the display string, so their
 	// match indexes (relative to the raw name) no longer apply.
-	if hidden {
-		return composeRow(width, active, prefix, "⊘ "+host, suffix, suffixW, nil, !active)
+	name, matched := r.host, r.matchedIndexes
+	if r.hidden {
+		name, matched = "⊘ "+name, nil
 	}
-	return composeRow(width, active, prefix, host, suffix, suffixW, matchedIndexes, false)
+
+	// Tags take only the cells the name leaves, and keep their own colors on
+	// the active row.
+	room := math.MaxInt
+	if width > 0 {
+		room = width - lipgloss.Width(prefix+name) - suffixW
+	}
+	tags := fitChips(r.tags, room)
+	return composeRow(width, active, prefix, name, suffix+tags, suffixW+lipgloss.Width(tags), matched, r.hidden && !active)
 }
 
 func renderSimpleRow(width int, active bool, text string, matchedIndexes []int) string {

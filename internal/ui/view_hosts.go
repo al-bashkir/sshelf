@@ -8,6 +8,9 @@ func (m *hostsModel) View() string {
 	if v, ok := m.overlayView("Hosts", m.helpKeys, "Connect and run a remote command (keeps session open)."); ok {
 		return v
 	}
+	if m.tagHost != "" {
+		return m.tagView(m.width, m.height, "Hosts")
+	}
 	if m.confirmQuit {
 		return renderQuitConfirm(m.width, m.height)
 	}
@@ -62,7 +65,7 @@ func (m *hostsModel) footerHints() string {
 	}
 	return m.hintFooter("\u21b5 connect  \u2423 select  ? help",
 		"\u21b5 connect  O pane  ·  \u2423 select  o panes  ·  c custom  Alt+2 groups  Ctrl+H hide",
-		"e config  Ctrl+o cmd  a add  r reload  ·  tab search  H show hidden  ? help")
+		"e config  Ctrl+o cmd  a add  t tags  r reload  ·  tab search/#tag  H show hidden  ? help")
 }
 
 func (m *hostsModel) emptyStateView() string {

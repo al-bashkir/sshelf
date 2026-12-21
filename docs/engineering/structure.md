@@ -59,7 +59,8 @@ UI files map (non-exhaustive — covers main models, shared helpers, and key uti
 - `internal/ui/listutil.go`: shared list configuration (`configureList`, `newSearchInput`)
 - `internal/ui/input_underline.go`: `configureSearch`, `setSearchBarFocused`, `setSearchFocused`
 - `internal/ui/view_hosts.go`: `renderMainTabBox` and related view helpers
-- `internal/ui/view_shared.go`: `renderCmdPromptModal` and other shared overlays
+- `internal/ui/view_shared.go`: `renderPromptModal` and other shared overlays
+- `internal/ui/tags.go`: tag colors, parsing and search words, and the tags popup (`tagPrompt`)
 - `internal/ui/layout.go`: layout constants (header lines, width thresholds, modal margins)
 - `internal/ui/toast.go`: `toast` type, levels, `renderToast`, `toastMsg`
 - `internal/ui/form_schema.go`: `fieldKind`, `fieldDef`, form field descriptors

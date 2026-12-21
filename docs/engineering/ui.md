@@ -53,6 +53,7 @@ There are two kinds of "modal" UX:
 - Examples:
   - Help popup: `showHelp`
   - Command popup (`Ctrl+o`): `cmdPrompt` + `cmdInput`
+  - Tags popup (`t`, Hosts and Group Hosts): `tagPrompt` in `internal/ui/tags.go`
   - Confirm flags in list models (`confirmQuit`, `confirmDelete`, `confirmRemove`, `confirmConnect`)
 
 This split is why navigation can feel non-obvious: not every popup changes `appModel.screen`.
@@ -134,6 +135,7 @@ screen asks to exec ssh or to quit (`exitState`), `forward` ends the program.
 - Save/done messages (write config + refresh models):
   - `groupFormSaveMsg`
   - `hostFormSaveMsg`
+  - `setTagsMsg`
   - `defaultsFormSaveMsg`
   - `deleteGroupMsg`
   - `pinGroupMsg`, `moveGroupMsg`
@@ -177,6 +179,9 @@ The router's `View()` is responsible for centering app-level modal screens.
 - Row rendering:
   - Hosts rows + badges (has-config, hidden): `internal/ui/row_render.go`
   - Group rows + count badge, pin star: `internal/ui/row_render.go`
+  - Tags (colors, parsing, `#tag` search words): `internal/ui/tags.go`. Both
+    colors of a tag are fixed, so themes do not touch it; `tags_test.go`
+    checks the contrast and every theme.
 
 - Help modal:
   - `internal/ui/help_modal.go` uses accent-colored key labels.
