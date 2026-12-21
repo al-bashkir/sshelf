@@ -3,7 +3,6 @@ package ui
 import (
 	"fmt"
 	"io"
-	"sort"
 	"strings"
 
 	"github.com/al-bashkir/sshelf/internal/config"
@@ -18,7 +17,8 @@ import (
 
 type groupPickRow struct {
 	index          int
-	name           string
+	name           string // the group's path
+	label          string // what the row shows: a folder in the tree, or the whole path for a match
 	matchedIndexes []int
 }
 
@@ -34,7 +34,7 @@ func (d groupPickerDelegate) Update(_ tea.Msg, _ *list.Model) tea.Cmd { return n
 
 func (d groupPickerDelegate) Render(w io.Writer, m list.Model, index int, item list.Item) {
 	row := item.(groupPickRow)
-	fmt.Fprint(w, renderSimpleRow(m.Width(), index == m.Index(), row.name, row.matchedIndexes))
+	fmt.Fprint(w, renderSimpleRow(m.Width(), index == m.Index(), row.label, row.matchedIndexes))
 }
 
 type groupPickerModel struct {
@@ -47,26 +47,16 @@ type groupPickerModel struct {
 }
 
 func newGroupPickerModel(opts Options) *groupPickerModel {
-	all := make([]groupPickRow, 0, len(opts.Inventory.Groups))
-	names := make([]string, 0, len(opts.Inventory.Groups))
-	items := make([]list.Item, 0, len(opts.Inventory.Groups))
-	for i, g := range opts.Inventory.Groups {
-		all = append(all, groupPickRow{index: i, name: config.GroupPath(g)})
+	groups := opts.Inventory.Groups
+	m := &groupPickerModel{pickerScreen: newPickerScreen(opts, list.New(nil, groupPickerDelegate{}, 0, 0))}
+	for _, n := range config.GroupTree(groups) {
+		g := groups[n.Index]
+		row := groupPickRow{index: n.Index, name: config.GroupPath(g), label: strings.Repeat("  ", n.Depth) + g.Name + "/"}
+		m.all = append(m.all, row)
+		m.names = append(m.names, row.name)
 	}
-	sort.SliceStable(all, func(i, j int) bool {
-		return strings.ToLower(all[i].name) < strings.ToLower(all[j].name)
-	})
-	for _, row := range all {
-		names = append(names, row.name)
-		items = append(items, row)
-	}
-
-	l := list.New(items, groupPickerDelegate{}, 0, 0)
-	return &groupPickerModel{
-		pickerScreen: newPickerScreen(opts, l),
-		all:          all,
-		names:        names,
-	}
+	m.applyFilter("")
+	return m
 }
 
 func (m *groupPickerModel) Init() tea.Cmd { return nil }
@@ -219,8 +209,8 @@ func (m *groupPickerModel) statusLine() string {
 	return pickerStatusLine(left, &m.list, m.search.Value(), m.toast)
 }
 
-// applyFilter shows every group for an empty query, else the fuzzy
-// matches with their letters marked, and moves to the first row.
+// applyFilter shows the whole tree for an empty query, else the fuzzy
+// matches by path with their letters marked, and moves to the first row.
 func (m *groupPickerModel) applyFilter(query string) {
 	items := make([]list.Item, 0, len(m.all))
 	if query = strings.TrimSpace(query); query == "" {
@@ -230,6 +220,7 @@ func (m *groupPickerModel) applyFilter(query string) {
 	} else {
 		for _, mt := range fuzzy.Find(query, m.names) {
 			r := m.all[mt.Index]
+			r.label = r.name + "/" // its parent may not match and show
 			r.matchedIndexes = mt.MatchedIndexes
 			items = append(items, r)
 		}
