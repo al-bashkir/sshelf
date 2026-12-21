@@ -237,16 +237,47 @@ func TestGroupPickerEnterPicksTheCurrentGroup(t *testing.T) {
 	if got := picked(m, "space", "j", "enter"); got != 1 {
 		t.Fatalf("picked index %d, want 1 (db); Space must not select", got)
 	}
-	// A subgroup shows its path: two groups can share a name.
-	inv := config.Inventory{Groups: []config.Group{{Name: "prod"}, {Name: "web", Parent: "prod"}, {Name: "web"}}}
-	nested := newGroupPickerModel(Options{Config: config.DefaultConfig(), Inventory: inv})
-	if rows := groupPickRows(nested); !slices.Equal(rows, []string{"prod", "prod/web", "web"}) {
-		t.Fatalf("rows %q, want paths", rows)
-	}
 	// No group to pick: Enter does nothing.
 	empty := newGroupPickerModel(Options{Config: config.DefaultConfig()})
 	if got := keys(empty, "enter"); got != nil {
 		t.Fatalf("Enter with no groups emitted %T", got)
+	}
+}
+
+// The groups show as a folder tree: each one under its parent, in the order
+// of the Groups tab. "prod-eu" sorts between "prod" and "prod/web" as text,
+// but it is not inside prod.
+func TestGroupPickerShowsFolders(t *testing.T) {
+	inv := config.Inventory{Groups: []config.Group{
+		{Name: "web"}, {Name: "prod"}, {Name: "prod-eu"}, {Name: "edge", Parent: "prod/web"},
+		{Name: "web", Parent: "prod"}, {Name: "db", Parent: "prod"},
+	}}
+	m := newGroupPickerModel(Options{Config: config.DefaultConfig(), Inventory: inv})
+	m.Update(tea.WindowSizeMsg{Width: 60, Height: 20})
+	rows := func() []string {
+		var out []string
+		for _, l := range strings.Split(plainView(m), "\n") {
+			if s := strings.TrimRight(l, " │"); strings.HasSuffix(s, "/") {
+				out = append(out, strings.TrimPrefix(s, "│ "))
+			}
+		}
+		return out
+	}
+	want := []string{"▸ prod/", "    db/", "    web/", "      edge/", "  prod-eu/", "  web/"}
+	if got := rows(); !slices.Equal(got, want) {
+		t.Fatalf("rows %q, want %q", got, want)
+	}
+	if d, ok := keys(m, "j", "j", "j", "enter").(groupPickerDoneMsg); !ok || d.groupIndex != 3 {
+		t.Fatalf("picked %#v, want edge (3)", d)
+	}
+	// A match can show without its parent, so it shows the whole path.
+	sendKeys(m, "/", "d", "w", "e", "b")
+	if got, want := rows(), []string{"▸ prod/web/", "  prod/web/edge/"}; !slices.Equal(got, want) {
+		t.Fatalf("search rows %q, want %q", got, want)
+	}
+	sendKeys(m, "esc")
+	if got := rows(); !slices.Equal(got, want) {
+		t.Fatalf("after the search %q, want %q", got, want)
 	}
 }
 
@@ -407,7 +438,7 @@ func TestGroupPickerRowsSitOnConsecutiveLines(t *testing.T) {
 	m.Update(tea.WindowSizeMsg{Width: 60, Height: 20})
 	lines := strings.Split(plainView(m), "\n")
 	row := func(name string) int {
-		return slices.IndexFunc(lines, func(l string) bool { return strings.HasSuffix(strings.TrimRight(l, " │"), " "+name) })
+		return slices.IndexFunc(lines, func(l string) bool { return strings.HasSuffix(strings.TrimRight(l, " │"), " "+name+"/") })
 	}
 	// Sorted without case; equal names keep the inventory order.
 	if db, web, Web := row("db"), row("web"), row("Web"); db < 0 || web != db+1 || Web != web+1 {
