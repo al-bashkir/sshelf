@@ -129,6 +129,38 @@ func (msg deleteGroupMsg) apply(m *appModel) tea.Cmd {
 	return nil
 }
 
+func (msg pinGroupMsg) apply(m *appModel) tea.Cmd {
+	if _, ok := m.group(msg.index); ok {
+		m.saveArrangement(config.TogglePin(m.opts.Inventory.Groups, msg.index))
+	}
+	return nil
+}
+
+func (msg moveGroupMsg) apply(m *appModel) tea.Cmd {
+	if _, ok := m.group(msg.index); !ok {
+		return nil
+	}
+	if groups, ok := config.MoveGroup(m.opts.Inventory.Groups, msg.index, msg.by); ok {
+		m.saveArrangement(groups)
+	}
+	return nil
+}
+
+// saveArrangement saves groups after a pin or a move and shows them in
+// their new order, with the cursor on the same group.
+func (m *appModel) saveArrangement(groups []config.Group) {
+	newInv := m.opts.Inventory
+	newInv.Groups = groups
+	if err := m.commitInventory(newInv); err != nil {
+		m.toastOn(m.screen, toast{text: err.Error(), level: toastErr})
+		return
+	}
+	if m.gh != nil {
+		m.gh.subgroups = groupRows(newInv, config.GroupPath(m.gh.group))
+		m.gh.applyFilter(m.gh.search.Value())
+	}
+}
+
 // groupHostsPath is the path of the group the group hosts screen shows, or
 // "" when it is closed.
 func (m *appModel) groupHostsPath() string {

@@ -393,7 +393,11 @@ func (m *appModel) saveGroup(index int, g config.Group) error {
 	newInv := m.opts.Inventory
 	newInv.Groups = groups
 	if index >= 0 { // a renamed or moved group takes its subgroups along
-		newInv.Groups = config.ReparentGroups(groups, config.GroupPath(m.opts.Inventory.Groups[index]), config.GroupPath(g))
+		old := m.opts.Inventory.Groups[index]
+		if g.Parent != old.Parent {
+			groups[index].Order = 0 // its place was in the list of the old parent
+		}
+		newInv.Groups = config.ReparentGroups(groups, config.GroupPath(old), config.GroupPath(g))
 	}
 	return m.commitInventory(newInv)
 }

@@ -33,9 +33,12 @@ func hk(s string) tea.KeyMsg {
 		"ctrl+o":    {Type: tea.KeyCtrlO},
 		"ctrl+s":    {Type: tea.KeyCtrlS},
 		"ctrl+u":    {Type: tea.KeyCtrlU},
+		"shift+up":  {Type: tea.KeyShiftUp},
 		"alt+1":     {Type: tea.KeyRunes, Runes: []rune("1"), Alt: true},
 		"alt+2":     {Type: tea.KeyRunes, Runes: []rune("2"), Alt: true},
 		"alt+3":     {Type: tea.KeyRunes, Runes: []rune("3"), Alt: true},
+
+		"shift+down": {Type: tea.KeyShiftDown},
 	}
 	if k, ok := special[s]; ok {
 		return k

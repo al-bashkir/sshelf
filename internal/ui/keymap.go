@@ -31,6 +31,9 @@ type keyMap struct {
 	Copy        key.Binding
 	HideHost    key.Binding
 	ShowHidden  key.Binding
+	PinGroup    key.Binding
+	MoveUp      key.Binding
+	MoveDown    key.Binding
 }
 
 func defaultKeyMap() keyMap {
@@ -146,6 +149,18 @@ func defaultKeyMap() keyMap {
 		ShowHidden: key.NewBinding(
 			key.WithKeys("H"),
 			key.WithHelp("H", "show hidden"),
+		),
+		PinGroup: key.NewBinding(
+			key.WithKeys("p"),
+			key.WithHelp("p", "pin/unpin group"),
+		),
+		MoveUp: key.NewBinding(
+			key.WithKeys("K", "shift+up"),
+			key.WithHelp("K shift+↑", "move group up"),
+		),
+		MoveDown: key.NewBinding(
+			key.WithKeys("J", "shift+down"),
+			key.WithHelp("J shift+↓", "move group down"),
 		),
 	}
 }

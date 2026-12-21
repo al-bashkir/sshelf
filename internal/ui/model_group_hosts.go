@@ -93,7 +93,7 @@ func (m *groupHostsModel) removeKey(msg tea.KeyMsg) tea.Cmd {
 
 func (m *groupHostsModel) keyActions() []keyAction {
 	km := m.keymap
-	return append(m.selectionActions(km), []keyAction{
+	return slices.Concat(m.selectionActions(km), m.arrangeActions(), []keyAction{
 		{keys: km.HostsTab, run: func() tea.Cmd { return msgCmd(switchScreenMsg{to: screenHosts}) }},
 		{keys: km.GroupsTab, run: func() tea.Cmd { return msgCmd(switchScreenMsg{to: screenGroups}) }},
 		{keys: km.Settings, run: func() tea.Cmd { return msgCmd(openDefaultsFormMsg{returnTo: screenGroupHosts}) }},
@@ -141,7 +141,7 @@ func (m *groupHostsModel) keyActions() []keyAction {
 			func() tea.Cmd {
 				return copyHostConfigCmd(m.opts.Inventory, m.currentHost(), screenGroupHosts, &m.toast)
 			})},
-	}...)
+	})
 }
 
 // byRow returns an action that runs onGroup on the subgroup under the
@@ -222,7 +222,7 @@ func (m *groupHostsModel) View() string {
 	}
 	right := m.status()
 	footer := m.hintFooter("↵ open/connect  ␣ select  esc back  ? help",
-		"↵ open/connect  O pane  ·  ␣ select  o panes  C all  ·  Ctrl+o cmd  a add",
+		"↵ open/connect  O pane  ·  ␣ select  o panes  C all  ·  Ctrl+o cmd  a add  ·  p pin  J/K move",
 		"e edit  c custom  d delete  y copy  n new group  ·  Alt+1 hosts  Alt+3 settings  esc back  ? help")
 	return renderBreadcrumbTabBox(m.width, m.height, crumb, searchHeader(&m.search, m.width, right), right,
 		m.listOrEmpty(func() string { return m.emptyView("No hosts in this group.", "a — add hosts") }), footer)
@@ -300,6 +300,9 @@ func (m *groupHostsModel) helpKeys() helpMap {
 				m.keymap.CustomHost,
 				m.keymap.HostConfig,
 				m.keymap.Copy,
+				m.keymap.PinGroup,
+				m.keymap.MoveUp,
+				m.keymap.MoveDown,
 				remove,
 			}},
 			{title: "General", keys: []key.Binding{

@@ -169,6 +169,94 @@ func TestChildren(t *testing.T) {
 	}
 }
 
+// names lists the groups in the group at path, in list order.
+func names(gs []Group, path string) string {
+	var out []string
+	for _, i := range Children(gs, path) {
+		out = append(out, gs[i].Name)
+	}
+	return strings.Join(out, " ")
+}
+
+func TestPinAndMoveGroups(t *testing.T) {
+	// c and d sit in p, so they never mix with the top level.
+	gs := []Group{{Name: "p"}, {Name: "a"}, {Name: "b"}, {Name: "d", Parent: "p"}, {Name: "c", Parent: "p"}}
+	const p, a, b, d = 0, 1, 2, 3
+	want := func(what, top, inP string) {
+		t.Helper()
+		if got := names(gs, ""); got != top {
+			t.Fatalf("%s: top level %q, want %q", what, got, top)
+		}
+		if got := names(gs, "p"); got != inP {
+			t.Fatalf("%s: in p %q, want %q", what, got, inP)
+		}
+	}
+	move := func(i, by int, moves bool) {
+		t.Helper()
+		before := names(gs, "") + "/" + names(gs, "p")
+		out, moved := MoveGroup(gs, i, by)
+		if moved != moves {
+			t.Fatalf("move %s by %d: moved %v, want %v", gs[i].Name, by, moved, moves)
+		}
+		if after := names(gs, "") + "/" + names(gs, "p"); after != before {
+			t.Fatalf("move %s changed its input: %q, was %q", gs[i].Name, after, before)
+		}
+		gs = out
+	}
+
+	want("by name at first", "a b p", "c d")
+	move(p, -1, true)
+	want("p up", "a p b", "c d")
+	move(a, -1, false) // already first
+	move(b, +1, false) // already last
+	want("the ends", "a p b", "c d")
+	move(d, -1, true)
+	want("a move in p leaves the top level", "a p b", "d c")
+
+	before := names(gs, "")
+	pinned := TogglePin(gs, b)
+	if got := names(gs, ""); got != before {
+		t.Fatalf("a pin changed its input: %q", got)
+	}
+	gs = pinned
+	want("a pinned group comes first", "b a p", "d c")
+	move(b, +1, false) // the pinned groups are their own list
+	move(a, -1, false)
+	gs = TogglePin(gs, a)
+	want("pinned groups go by name until one moves", "a b p", "d c")
+	move(a, +1, true)
+	want("a pinned group moves among the pinned", "b a p", "d c")
+	gs = TogglePin(gs, p)
+	want("a new pin goes last", "b a p", "d c")
+	gs = append(gs, Group{Name: "0"})
+	gs = TogglePin(gs, b)
+	want("an unpinned group is back by name", "a p 0 b", "d c")
+}
+
+// A pin or a move changes lists only: a host in two subgroups must keep the
+// user, port and command it connects with, and hosts must open in the same
+// order.
+func TestPinsDoNotChangeConnections(t *testing.T) {
+	gs := []Group{
+		{Name: "prod"},
+		{Name: "a", Parent: "prod", User: "ua", Hosts: []string{"h", "a1"}},
+		{Name: "b", Parent: "prod", User: "ub", Hosts: []string{"b1", "h"}},
+		{Name: "c", Parent: "prod", User: "uc", Hosts: []string{"c1", "h"}},
+	}
+	moved, _ := MoveGroup(gs, 3, -1)
+	for name, gs := range map[string][]Group{"pinned": TogglePin(gs, 2), "moved": moved} {
+		if names(gs, "prod") == "a b c" {
+			t.Fatalf("%s: the list did not change", name)
+		}
+		if got := HostGroup(gs, gs[0], "h"); got.User != "ua" {
+			t.Errorf("%s: h connects as %q, want ua", name, got.User)
+		}
+		if got := ResolveGroup(gs, gs[0]).Hosts; !reflect.DeepEqual(got, []string{"h", "a1", "b1", "c1"}) {
+			t.Errorf("%s: hosts %v, want the order before", name, got)
+		}
+	}
+}
+
 func TestReparentGroups(t *testing.T) {
 	gs := nested()
 	t.Run("a rename moves the whole subtree", func(t *testing.T) {

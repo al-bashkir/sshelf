@@ -87,6 +87,8 @@ func TestSaveInventoryThenLoadRoundTrip(t *testing.T) {
 	}}
 	inv.Groups = []Group{{
 		Name:         "prod",
+		Pinned:       true,
+		Order:        2,
 		User:         "admin",
 		Port:         22,
 		IdentityFile: "~/.ssh/prod_ed25519",

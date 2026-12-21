@@ -162,14 +162,19 @@ func renderSimpleRow(width int, active bool, text string, matchedIndexes []int) 
 	return composeRow(width, active, rowCursor(active), text, "", 0, matchedIndexes, false)
 }
 
-func renderGroupRow(width int, active bool, name string, hostCount int, matchedIndexes []int) string {
-	countStr := fmt.Sprintf("%d", hostCount)
-	styledBadge := " " + badgeCountStyle.Render(countStr)
-	suffix := styledBadge
+func renderGroupRow(width int, active bool, r groupRow) string {
+	countStr := fmt.Sprintf("%d", r.hostCount)
+	suffix := " " + badgeCountStyle.Render(countStr)
 	if active {
 		// Plain text occupying the same width as the styled badge
 		// (badgeCountStyle has Padding(0,1) = 1 space each side).
 		suffix = "  " + countStr + " "
 	}
-	return composeRow(width, active, rowCursor(active), name, suffix, lipgloss.Width(styledBadge), matchedIndexes, false)
+	switch {
+	case r.pinned && active:
+		suffix += "★"
+	case r.pinned:
+		suffix += checkedStyle.Render("★")
+	}
+	return composeRow(width, active, rowCursor(active), r.name, suffix, lipgloss.Width(suffix), r.matchedIndexes, false)
 }

@@ -43,6 +43,8 @@ Groups:
 - `e` edit group. The `Parent` picker does not offer the group itself or its subgroups.
 - `d` delete group and its subgroups (confirm overlay).
 - `y` copy group.
+- `p` pin or unpin the group. Pinned groups come first and show a ★.
+- `K` / `J`, or `Shift+Up` / `Shift+Down`, move the group up or down. A pinned group moves among the pinned groups, another group among the others. Groups that never moved sort by name, after those that did. Not in a search: there the best match comes first.
 - `Enter` open group hosts.
 - `C` connect all.
 - `Ctrl+o` connect all with custom command.
@@ -53,7 +55,7 @@ Groups:
 Group Hosts:
 
 - An open group looks like a folder: its subgroups come first, as rows like the Groups tab (name and host count), then its hosts. A search filters both. The breadcrumb shows the path: `Groups > prod > web`.
-- On a subgroup row: `Enter` opens it, `C` connects all its hosts, `o` opens them in panes, `Ctrl+o` connects with a command, `e` edits it, `d` deletes it with its subgroups (confirm), `y` copies it. Selected hosts win over the row for `o` and `Ctrl+o`.
+- On a subgroup row: `Enter` opens it, `C` connects all its hosts, `o` opens them in panes, `Ctrl+o` connects with a command, `e` edits it, `d` deletes it with its subgroups (confirm), `y` copies it, `p` pins it, `K` / `J` move it among the subgroups. Selected hosts win over the row for `o` and `Ctrl+o`.
 - On a host row: the same multi-select/connect keys as Hosts (Enter, O, Space, Ctrl+a, Ctrl+d, Ctrl+o, o). `C` connects every host of the open group and its subgroups.
 - `n` new subgroup inside the open group. It inherits the settings it leaves empty.
 - `a` add hosts (picker).

@@ -70,6 +70,8 @@ hidden = false           # when true, hides this host from the Hosts list
 [[groups]]
 name = "prod"
 parent = ""         # optional: path of the group this one sits in ("prod", "prod/web"); omit for a top-level group
+pinned = false      # optional: list this group before those that are not pinned
+order = 0           # optional: place in the list, from 1; 0 or omitted lists it by name after those with a place
 user = "admin"
 port = 22
 identity_file = "~/.ssh/prod_ed25519"
@@ -104,9 +106,15 @@ Nested groups:
 - A name must be unique only among the groups in the same parent: `prod/web` and `stage/web` can both exist. The CLI (`connect group`, `list groups`, completion) and the group pickers use the path.
 - A subgroup inherits each setting that it leaves empty from its nearest ancestor that sets it. `window_name` is not inherited: a subgroup without one uses its own name.
 - Connecting to a group opens its own hosts and the hosts of all its subgroups, each host once.
-- Through a parent group, each host uses the settings of the first group in tree order (the group itself first) that lists it.
+- Through a parent group, each host uses the settings of the first group in tree order (the group itself first, subgroups by name) that lists it.
 - Load and save refuse a parent path that does not exist, and a path that two groups use.
 - Renaming or moving a group moves its subgroups with it. Deleting a group also deletes its subgroups; their hosts stay in the host list.
+
+Pins and order:
+
+- `pinned` and `order` sort the groups in one parent: the pinned groups first, then the others; in each part, the groups with an `order` by it, then the rest by name.
+- They change only what the UI lists. They never change which settings a host uses, or the order in which hosts open: both go by group name.
+- A group that moves to another parent loses its `order`. To sort a list by name again, delete its `order` lines.
 
 Notes:
 

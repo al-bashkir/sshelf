@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -35,6 +36,24 @@ func TestSaveWritesThroughSymlink(t *testing.T) {
 	got, _, err := LoadInventory(target)
 	if err != nil || !reflect.DeepEqual(got.HiddenHosts, []string{"web"}) {
 		t.Fatalf("target hidden_hosts=%v err=%v, want [web]", got.HiddenHosts, err)
+	}
+}
+
+// A group that uses no pin or place gets no lines about them.
+func TestSaveInventoryOmitsUnusedKeys(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "hosts.toml")
+	inv := Inventory{Hosts: []Host{{Host: "web"}}, Groups: []Group{{Name: "prod"}}}
+	if _, err := SaveInventory(p, &inv); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{"pinned", "order "} {
+		if strings.Contains(string(b), key) {
+			t.Errorf("saved file has %q:\n%s", key, b)
+		}
 	}
 }
 
