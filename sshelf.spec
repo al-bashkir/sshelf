@@ -64,6 +64,11 @@ install -Dpm 0644 _sshelf %{buildroot}%{_datadir}/zsh/site-functions/_sshelf
 %{_datadir}/zsh/site-functions/_sshelf
 
 %changelog
+* Mon Dec 21 2026 Pavel Aksenov <41126916+al-bashkir@users.noreply.github.com> - 0.6.0-1
+- Show the groups as folders in the group picker, each subgroup under its parent
+- Pin groups with p, so they come first, and move them with K and J (or Shift+Up and Shift+Down)
+- Set tags on a host with t, see them as colored chips, and search by tag with #tag
+
 * Fri Dec 04 2026 Al Bashkir <41126916+al-bashkir@users.noreply.github.com> - 0.5.0-1
 - Expand bash-style braces in the custom host prompt, such as web0{1..4} and web0{1,4,6}
 
