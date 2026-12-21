@@ -250,7 +250,7 @@ func TestGroupPickerEnterPicksTheCurrentGroup(t *testing.T) {
 func TestGroupPickerShowsFolders(t *testing.T) {
 	inv := config.Inventory{Groups: []config.Group{
 		{Name: "web"}, {Name: "prod"}, {Name: "prod-eu"}, {Name: "edge", Parent: "prod/web"},
-		{Name: "web", Parent: "prod"}, {Name: "db", Parent: "prod"},
+		{Name: "web", Parent: "prod"}, {Name: "db", Parent: "prod"}, {Name: "stage", Pinned: true},
 	}}
 	m := newGroupPickerModel(Options{Config: config.DefaultConfig(), Inventory: inv})
 	m.Update(tea.WindowSizeMsg{Width: 60, Height: 20})
@@ -263,11 +263,11 @@ func TestGroupPickerShowsFolders(t *testing.T) {
 		}
 		return out
 	}
-	want := []string{"▸ prod/", "    db/", "    web/", "      edge/", "  prod-eu/", "  web/"}
+	want := []string{"▸ stage/", "  prod/", "    db/", "    web/", "      edge/", "  prod-eu/", "  web/"}
 	if got := rows(); !slices.Equal(got, want) {
 		t.Fatalf("rows %q, want %q", got, want)
 	}
-	if d, ok := keys(m, "j", "j", "j", "enter").(groupPickerDoneMsg); !ok || d.groupIndex != 3 {
+	if d, ok := keys(m, "j", "j", "j", "j", "enter").(groupPickerDoneMsg); !ok || d.groupIndex != 3 {
 		t.Fatalf("picked %#v, want edge (3)", d)
 	}
 	// A match can show without its parent, so it shows the whole path.

@@ -136,6 +136,7 @@ screen asks to exec ssh or to quit (`exitState`), `forward` ends the program.
   - `hostFormSaveMsg`
   - `defaultsFormSaveMsg`
   - `deleteGroupMsg`
+  - `pinGroupMsg`, `moveGroupMsg`
   - `removeHostsMsg`
   - `hostPickerDoneMsg`
   - `groupPickerDoneMsg`
@@ -175,7 +176,7 @@ The router's `View()` is responsible for centering app-level modal screens.
 
 - Row rendering:
   - Hosts rows + badges (has-config, hidden): `internal/ui/row_render.go`
-  - Group rows + count badge: `internal/ui/row_render.go`
+  - Group rows + count badge, pin star: `internal/ui/row_render.go`
 
 - Help modal:
   - `internal/ui/help_modal.go` uses accent-colored key labels.

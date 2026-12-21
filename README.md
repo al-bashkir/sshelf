@@ -78,6 +78,8 @@ Key bindings:
 | `a` | Add current/selected hosts to a group, or add hosts to the selected group |
 | `Ctrl+H` | Hide / unhide the current host |
 | `H` | Show / hide hidden hosts |
+| `p` | Pin / unpin a group: pinned groups come first |
+| `K`, `J` (or `Shift+↑`, `Shift+↓`) | Move a group up / down in its list |
 | `Ctrl+F`, `/` | Focus search bar |
 | `Tab` | Toggle focus between search and list |
 | `Esc` | Clear search / deselect / back |
@@ -225,6 +227,8 @@ hidden = false  # set true to hide from the list (toggle with Ctrl+H)
 name = "prod"
 hosts = ["web1.prod.example.com", "web2.prod.example.com", "[10.0.0.1]:2222"]
 parent = ""              # optional: path of the parent group, e.g. "prod" or "prod/web"
+pinned = false           # optional: list it before the other groups (p in the TUI)
+order = 0                # optional: place in its list, set by K/J in the TUI; 0 sorts by name
 user = "deploy"
 port = 22
 identity_file = "~/.ssh/prod_ed25519"

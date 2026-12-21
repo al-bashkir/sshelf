@@ -20,13 +20,14 @@ func (d groupsDelegate) Update(_ tea.Msg, _ *list.Model) tea.Cmd { return nil }
 
 func (d groupsDelegate) Render(w io.Writer, m list.Model, index int, item list.Item) {
 	row := item.(groupRow)
-	fmt.Fprint(w, renderGroupRow(m.Width(), index == m.Index(), row.name, row.hostCount, row.matchedIndexes))
+	fmt.Fprint(w, renderGroupRow(m.Width(), index == m.Index(), row))
 }
 
 type groupRow struct {
 	index          int
 	name           string
 	hostCount      int
+	pinned         bool
 	matchedIndexes []int
 }
 
@@ -103,7 +104,7 @@ func (m *groupsModel) overlayKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 
 func (m *groupsModel) keyActions() []keyAction {
 	km := m.keymap
-	return []keyAction{
+	return append(m.arrangeActions(), []keyAction{
 		{keys: km.HostsTab, run: func() tea.Cmd { return msgCmd(switchScreenMsg{to: screenHosts}) }},
 		{keys: km.Settings, run: func() tea.Cmd { return msgCmd(openDefaultsFormMsg{returnTo: screenGroups}) }},
 		{keys: km.Quit, inList: true, run: func() tea.Cmd {
@@ -139,7 +140,7 @@ func (m *groupsModel) keyActions() []keyAction {
 			m.toast = toast{}
 			return m.connectAllCmd(true, "")
 		}},
-	}
+	}...)
 }
 
 // onRow returns an action that runs f on the selected group; with no
@@ -193,7 +194,7 @@ func (m *groupsModel) View() string {
 		right = renderToast(m.toast)
 	}
 	footer := m.hintFooter("\u21b5 open  C connect  ? help",
-		"\u21b5 open  C connect  ·  o panes  Ctrl+o cmd  ·  n new",
+		"\u21b5 open  C connect  ·  o panes  Ctrl+o cmd  ·  n new  ·  p pin  J/K move",
 		"e edit  d delete  y copy  a add hosts  c custom  ·  Alt+1 hosts  Alt+3 settings  tab search  ? help")
 	return renderMainTabBoxWithFooter(m.width, m.height, 1, searchHeader(&m.search, m.width, right), right,
 		m.listOrEmpty(func() string { return m.emptyView("No groups yet.", "n \u2014 create a new group") }), footer)
@@ -240,6 +241,9 @@ func (m *groupsModel) helpKeys() helpMap {
 				m.keymap.DeleteGroup,
 				m.keymap.AddHosts,
 				m.keymap.Copy,
+				m.keymap.PinGroup,
+				m.keymap.MoveUp,
+				m.keymap.MoveDown,
 			}},
 			{title: "General", keys: []key.Binding{
 				m.keymap.Settings,

@@ -21,9 +21,40 @@ func groupRows(inv config.Inventory, path string) []groupRow {
 	rows := make([]groupRow, 0, len(idx))
 	for _, i := range idx {
 		g := config.ResolveGroup(inv.Groups, inv.Groups[i])
-		rows = append(rows, groupRow{index: i, name: g.Name, hostCount: len(g.Hosts)})
+		rows = append(rows, groupRow{index: i, name: g.Name, hostCount: len(g.Hosts), pinned: g.Pinned})
 	}
 	return rows
+}
+
+type pinGroupMsg struct{ index int }
+
+type moveGroupMsg struct{ index, by int }
+
+// arrangeActions are the keys that pin the group under the cursor and move
+// it in its list. On a host row they do nothing.
+func (s *listScreen) arrangeActions() []keyAction {
+	onGroup := func(f func(groupRow) tea.Cmd) func() tea.Cmd {
+		return func() tea.Cmd {
+			if r, ok := s.list.SelectedItem().(groupRow); ok {
+				return f(r)
+			}
+			return nil
+		}
+	}
+	move := func(by int) func() tea.Cmd {
+		return onGroup(func(r groupRow) tea.Cmd {
+			if strings.TrimSpace(s.search.Value()) != "" { // matches go best first, so a move would not show
+				s.toast = toast{text: "clear the search to move a group", level: toastWarn}
+				return nil
+			}
+			return msgCmd(moveGroupMsg{index: r.index, by: by})
+		})
+	}
+	return []keyAction{
+		{keys: s.keymap.PinGroup, inList: true, run: onGroup(func(r groupRow) tea.Cmd { return msgCmd(pinGroupMsg{index: r.index}) })},
+		{keys: s.keymap.MoveUp, inList: true, run: move(-1)},
+		{keys: s.keymap.MoveDown, inList: true, run: move(+1)},
+	}
 }
 
 // matchGroupRows returns the rows whose name matches query, best first, with
@@ -52,6 +83,7 @@ func groupTrail(g config.Group) string {
 func copyGroupCmd(inv config.Inventory, i int, returnTo screen) tea.Cmd {
 	g := inv.Groups[i]
 	g.Name = suggestCopyGroupName(inv, g.Name)
+	g.Pinned, g.Order = false, 0 // like any new group
 	return msgCmd(openGroupFormPrefillMsg{group: g, returnTo: returnTo})
 }
 

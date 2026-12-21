@@ -89,7 +89,7 @@ func TestGroupsKeysWithoutGroup(t *testing.T) {
 }
 
 func TestGroupsListKeysTypeInSearch(t *testing.T) {
-	for _, k := range []string{"n", "e", "a", "c", "d", "C", "o", "y", "q"} {
+	for _, k := range []string{"n", "e", "a", "c", "d", "C", "o", "y", "q", "p", "J", "K"} {
 		m := groupsScreen(nil)
 		on(m, "/", k)
 		if m.search.Value() != k || m.confirmDelete || m.quitting || len(m.execCmd) != 0 {

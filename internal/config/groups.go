@@ -1,9 +1,10 @@
 package config
 
 import (
+	"cmp"
 	"fmt"
+	"math"
 	"slices"
-	"sort"
 	"strings"
 )
 
@@ -28,7 +29,9 @@ func FindGroup(groups []Group, path string) int {
 }
 
 // Children returns the groups directly in the group at path ("" for the top
-// level), sorted by name, ignoring case.
+// level) in list order: the pinned groups first, then the others. In each of
+// the two parts the groups with an Order come first, by it, and then the rest
+// by name, ignoring case.
 func Children(groups []Group, path string) []int {
 	var out []int
 	for i, g := range groups {
@@ -36,9 +39,66 @@ func Children(groups []Group, path string) []int {
 			out = append(out, i)
 		}
 	}
-	sort.SliceStable(out, func(a, b int) bool {
-		return strings.ToLower(groups[out[a]].Name) < strings.ToLower(groups[out[b]].Name)
-	})
+	slices.SortStableFunc(out, func(i, j int) int { return compareGroups(groups[i], groups[j]) })
+	return out
+}
+
+// compareGroups orders two groups in the same parent (see Children).
+func compareGroups(a, b Group) int {
+	if a.Pinned != b.Pinned {
+		if a.Pinned {
+			return -1
+		}
+		return 1
+	}
+	return cmp.Or(
+		cmp.Compare(place(a), place(b)),
+		cmp.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)))
+}
+
+// place is the Order of g; a group that has none goes after those that do.
+func place(g Group) int {
+	if g.Order <= 0 {
+		return math.MaxInt
+	}
+	return g.Order
+}
+
+// TogglePin returns a copy of groups with group i pinned, or not pinned any
+// more. The group drops its place: the one it had was in the other part.
+func TogglePin(groups []Group, i int) []Group {
+	out := slices.Clone(groups)
+	out[i].Pinned, out[i].Order = !out[i].Pinned, 0
+	return out
+}
+
+// MoveGroup returns a copy of groups with group i one row down (by 1) or up
+// (by -1) in its list. A pinned group moves among the pinned groups of its
+// parent, any other among the rest. ok is false, and groups comes back, when
+// it is at the end already.
+func MoveGroup(groups []Group, i, by int) (moved []Group, ok bool) {
+	part := slices.DeleteFunc(Children(groups, groups[i].Parent), func(j int) bool { return groups[j].Pinned != groups[i].Pinned })
+	at := slices.Index(part, i)
+	to := at + by
+	if to < 0 || to >= len(part) {
+		return groups, false
+	}
+	part[at], part[to] = part[to], part[at]
+	out := slices.Clone(groups)
+	for n, j := range part {
+		out[j].Order = n + 1
+	}
+	return out, true
+}
+
+// byName returns a copy of groups with no pins or places, for what a
+// connection uses: a pin must not change the settings of a host that two
+// subgroups list.
+func byName(groups []Group) []Group {
+	out := slices.Clone(groups)
+	for i := range out {
+		out[i].Pinned, out[i].Order = false, 0
+	}
 	return out
 }
 
@@ -74,10 +134,10 @@ func ParentChoices(groups []Group, i int) []GroupNode {
 
 // ResolveGroup returns g as a connection uses it. Each setting g leaves
 // empty comes from its nearest ancestor that sets it, and Hosts holds the
-// hosts of g and of every group under it, each once, in tree order. A g that
-// is not in groups comes back as is.
+// hosts of g and of every group under it, each once, in tree order by name
+// (see byName). A g that is not in groups comes back as is.
 func ResolveGroup(groups []Group, g Group) Group {
-	tree := GroupTree(groups)
+	tree := GroupTree(byName(groups))
 	at := treeAt(tree, FindGroup(groups, GroupPath(g)))
 	if at < 0 {
 		return g
@@ -98,10 +158,10 @@ func ResolveGroup(groups []Group, g Group) Group {
 }
 
 // HostGroup returns the group whose settings host uses when it opens
-// through g: the first group in tree order under g, g first, that lists
-// host, resolved. A host no group under g lists uses g.
+// through g: the first group in tree order by name (see byName) under g, g
+// first, that lists host, resolved. A host no group under g lists uses g.
 func HostGroup(groups []Group, g Group, host string) Group {
-	tree := GroupTree(groups)
+	tree := GroupTree(byName(groups))
 	if at := treeAt(tree, FindGroup(groups, GroupPath(g))); at >= 0 {
 		for _, j := range below(tree, at) {
 			if slices.Contains(groups[j].Hosts, host) {

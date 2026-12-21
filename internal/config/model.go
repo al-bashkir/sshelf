@@ -82,6 +82,8 @@ type Defaults struct {
 type Group struct {
 	Name          string   `toml:"name"`
 	Parent        string   `toml:"parent,omitempty"` // the group this one sits in; "" for a top-level group
+	Pinned        bool     `toml:"pinned,omitempty"` // listed before the groups that are not
+	Order         int      `toml:"order,omitzero"`   // place in the list after a move, from 1; 0 lists by name after those
 	User          string   `toml:"user"`
 	Port          int      `toml:"port"`
 	IdentityFile  string   `toml:"identity_file"`
