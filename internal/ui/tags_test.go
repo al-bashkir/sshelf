@@ -79,6 +79,138 @@ func TestTagKey(t *testing.T) {
 	}
 }
 
+// tagsInUse is routerApp with the tags prod, preprod and stage on web. The
+// cursor is on db, which has none.
+func tagsInUse(t *testing.T) *appModel {
+	m := routerApp(t)
+	m.opts.Inventory.Hosts[0].Tags = []string{"prod", "preprod", "stage"}
+	m.hosts.opts.Inventory = m.opts.Inventory
+	return m
+}
+
+func TestTagPickFromTagsInUse(t *testing.T) {
+	for name, open := range map[string]func(*appModel){
+		"hosts":       func(m *appModel) {},
+		"group hosts": func(m *appModel) { m.Update(openGroupHostsMsg{index: 0}); sendKeys(m, "j") },
+	} {
+		t.Run(name, func(t *testing.T) {
+			m := tagsInUse(t)
+			open(m)
+			sendKeys(m, "t")
+			screenShows(t, m, []string{"↵ save  Esc cancel"}, "Tags in use")
+			sendKeys(m, "p", "r")
+			screenShows(t, m, []string{"tags: pr ", "Tags in use", "▸ pr (as typed)", "  prod ", "  preprod ", "Ctrl+j/k pick"}, "stage")
+			for _, c := range []struct{ key, want string }{
+				{"ctrl+j", "prod"},
+				{"ctrl+j", "preprod"},
+				{"ctrl+j", "pr"}, // around, back to the typed text
+				{"ctrl+k", "preprod"},
+				{"ctrl+k", "prod"},
+			} {
+				sendKeys(m, c.key)
+				screenShows(t, m, []string{"tags: " + c.want + " ", "▸ " + c.want + " "})
+			}
+			sendKeys(m, "space")
+			screenShows(t, m, []string{"tags: prod "}, "Tags in use")
+			sendKeys(m, "s", "ctrl+j")
+			pressApp(m, "enter")
+			if got, _ := savedTags(t, m, "db"); !slices.Equal(got, []string{"prod", "stage"}) {
+				t.Fatalf("saved %q, want prod and stage", got)
+			}
+		})
+	}
+}
+
+func TestTagPickOffers(t *testing.T) {
+	for typed, want := range map[string][]string{
+		"":          nil,
+		"#":         nil,
+		"zz":        nil,
+		"PR":        {"PR", "prod", "preprod"}, // ignores case
+		"#pr":       {"#pr", "prod", "preprod"},
+		"new,st":    {"st", "stage"},
+		"prod":      {"prod", "preprod"}, // a tag in the input is not offered again
+		"prod pr":   {"pr", "preprod"},
+		"prod,":     nil,
+		"stage sta": nil,
+	} {
+		m := tagsInUse(t)
+		sendKeys(m, "t")
+		typeText(m, typed)
+		var got []string
+		if p := m.hosts.tagPick; p != nil {
+			for _, o := range p.options {
+				got = append(got, o.Value)
+			}
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("%q offers %q, want %q", typed, got, want)
+		}
+	}
+}
+
+// The tag goes in for the word at the cursor, also in the middle of the text.
+func TestTagPickInTheMiddle(t *testing.T) {
+	m := tagsInUse(t)
+	sendKeys(m, "t")
+	typeText(m, "ümit,pr zz")
+	sendKeys(m, "left", "left", "left", "left", "ctrl+j", "x") // the cursor was in p|r
+	if got := m.hosts.tagInput.Value(); got != "ümit,prodx zz" {
+		t.Fatalf("input %q, want prod for pr, then x", got)
+	}
+}
+
+func TestTagPickLeavesOtherKeysAlone(t *testing.T) {
+	m := tagsInUse(t)
+	sendKeys(m, "t")
+	typeText(m, "zz")
+	sendKeys(m, "ctrl+j", "left", "ctrl+k") // no list: Ctrl+k cuts to the end, as before
+	if got := m.hosts.tagInput.Value(); got != "z" {
+		t.Fatalf("input %q, want z", got)
+	}
+	// A new tag that is like one in use is saved as typed.
+	sendKeys(m, "ctrl+u", "p", "r")
+	pressApp(m, "enter")
+	if got, _ := savedTags(t, m, "db"); !slices.Equal(got, []string{"pr"}) {
+		t.Fatalf("saved %q, want pr", got)
+	}
+	// Esc drops the list with the popup.
+	sendKeys(m, "t", "s", "t")
+	screenShows(t, m, []string{"Tags in use"})
+	sendKeys(m, "esc", "t")
+	screenShows(t, m, []string{"tags: pr "}, "Tags in use")
+}
+
+// The list opens under the input, which stays on its row, and fits the window.
+func TestTagPickFitsTheWindow(t *testing.T) {
+	inputRow := func(lines []string) int {
+		return slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "tags: ") })
+	}
+	for _, c := range []struct{ h, rows int }{{40, 6}, {22, 6}, {21, 5}, {16, 3}, {12, 1}, {11, 0}} {
+		m := tagsInUse(t)
+		for i := range 9 {
+			m.hosts.opts.Inventory.Hosts[0].Tags = append(m.hosts.opts.Inventory.Hosts[0].Tags, fmt.Sprintf("pr%d", i))
+		}
+		m.Update(tea.WindowSizeMsg{Width: 100, Height: c.h})
+		sendKeys(m, "t")
+		before := inputRow(strings.Split(plainView(m), "\n"))
+		sendKeys(m, "p")
+		v := plainView(m)
+		lines := strings.Split(v, "\n")
+		if len(lines) != c.h || inputRow(lines) != before {
+			t.Errorf("height %d: %d lines, input on row %d, was %d:\n%s", c.h, len(lines), inputRow(lines), before, v)
+		}
+		top := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "Tags in use") })
+		rows := 0
+		if top >= 0 {
+			rows = slices.IndexFunc(lines[top:], func(l string) bool { return strings.Contains(l, "└") }) - 1
+		}
+		if rows != c.rows || (top >= 0) != (c.rows > 0) { // with no room for a row, no empty box either
+			t.Errorf("height %d: the list has %d rows, want %d:\n%s", c.h, rows, c.rows, v)
+		}
+	}
+}
+
 func TestTagKeyKeepsTheHostConfig(t *testing.T) {
 	m := routerApp(t)
 	sendKeys(m, "j", "t") // web, user w

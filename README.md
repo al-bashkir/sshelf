@@ -85,7 +85,7 @@ Key bindings:
 | `Tab` | Toggle focus between search and list |
 | `Esc` | Clear search / deselect / back |
 | `e` | Edit host config |
-| `t` | Set the tags of the host |
+| `t` | Set the tags of the host; while you type, `Ctrl+J` / `Ctrl+K` pick a similar tag already in use |
 | `r` | Reload known_hosts |
 | `Alt+1` | Switch to Hosts tab |
 | `Alt+2` | Switch to Groups tab |
