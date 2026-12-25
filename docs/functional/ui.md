@@ -29,7 +29,7 @@ Hosts:
 - `c` connect to custom host (popup); in the popup `Ctrl+g` adds the typed hosts to a group. The popup expands bash-style braces, as the shell does for xpanes: `web0{1..4}`, `web0{1,4,6}`, `web{08..10}`, `web-{a..c}`, nested and combined groups. A brace that is not a valid group stays as typed. More than 1000 hosts after expansion shows a warning.
 - `a` add selected hosts to group (group picker). The picker shows the groups as a folder tree, each subgroup indented under its parent, in the order of the Groups tab. A search shows the matches by their path (`prod/web/`).
 - `e` edit host config (popup).
-- `t` set the tags of the host under the cursor (popup, also in Group Hosts): words separated by spaces or commas. `Enter` saves, `Esc` cancels; an empty line removes all tags.
+- `t` set the tags of the host under the cursor (popup, also in Group Hosts): words separated by spaces or commas. `Enter` saves, `Esc` cancels; an empty line removes all tags. When the word at the cursor is like tags that hosts already have (the same fuzzy match as the search), a list of them opens under the input, best match first. `Ctrl+j` / `Ctrl+k` move in the list and put that tag in the input at once. The first row is the typed word, so a new tag can be like an old one. Tags already in the input are not offered. In a window lower than 12 rows the list does not show, but the keys still work.
 - `y` copy host config (only if a `[[hosts]]` override exists).
 - `o` open in one tmux window with panes.
 - `r` reload known_hosts (disabled when `defaults.load_known_hosts=false`).

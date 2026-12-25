@@ -12,6 +12,7 @@ import (
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/sahilm/fuzzy"
 )
 
 // tagTextColor and tagColors are the text and the backgrounds of tags. They
@@ -91,8 +92,10 @@ type setTagsMsg struct {
 
 // tagPrompt is the popup that edits the tags of one host.
 type tagPrompt struct {
-	tagHost  string // the host it edits; "" while it is closed
-	tagInput textinput.Model
+	tagHost   string // the host it edits; "" while it is closed
+	tagInput  textinput.Model
+	tagsInUse []string           // the tags of every host, each once
+	tagPick   *optionPickerPopup // the typed word, then the tags in use like it; nil with none
 }
 
 // openTags opens the popup on host, with the tags it has, on screen s.
@@ -107,34 +110,93 @@ func (p *tagPrompt) openTags(host string, s *listScreen) tea.Cmd {
 	if len(hc.Tags) > 0 {
 		p.tagInput.SetValue(strings.Join(hc.Tags, " ") + " ") // ready to type the next tag
 	}
+	var all []string
+	for _, h := range s.opts.Inventory.Hosts {
+		all = append(all, h.Tags...)
+	}
+	p.tagsInUse, p.tagPick = parseTags(strings.Join(all, " ")), nil
 	return nil
 }
 
-// tagKey handles every key while the popup shows: Enter saves, Esc cancels.
+// tagKey handles every key while the popup shows: Enter saves, Esc cancels,
+// and Ctrl+j / Ctrl+k pick from the tags in use while their list shows.
 func (p *tagPrompt) tagKey(msg tea.KeyMsg) tea.Cmd {
 	var cmd tea.Cmd
-	switch msg.String() {
-	case "enter":
+	switch k := msg.String(); {
+	case k == "enter":
 		cmd = msgCmd(setTagsMsg{host: p.tagHost, tags: parseTags(p.tagInput.Value())})
 		p.tagHost = ""
-	case "esc":
+	case k == "esc":
 		p.tagHost = ""
+	case k == "ctrl+j" && p.tagPick != nil:
+		p.tagPick.moveDown()
+		p.setTagWord(p.tagPick.selected())
+	case k == "ctrl+k" && p.tagPick != nil:
+		p.tagPick.moveUp()
+		p.setTagWord(p.tagPick.selected())
 	default:
 		p.tagInput, cmd = p.tagInput.Update(msg)
+		p.offerTags()
 	}
 	return cmd
 }
 
-func (p *tagPrompt) tagView(w, h int, crumb string) string {
-	return renderPromptModal(w, h, breadcrumbTitle(crumb+" > "+p.tagHost, "Tags"),
-		"Separate tags with spaces or commas. Search for one with #tag.", p.tagInput, "↵ save  Esc cancel")
+// tagWord splits the input around the word at the cursor.
+func (p *tagPrompt) tagWord() (before, word, after string) {
+	text := []rune(p.tagInput.Value())
+	start := p.tagInput.Position()
+	end := start
+	for start > 0 && !isTagSep(text[start-1]) {
+		start--
+	}
+	for end < len(text) && !isTagSep(text[end]) {
+		end++
+	}
+	return string(text[:start]), string(text[start:end]), string(text[end:])
 }
+
+// setTagWord puts tag in place of the word at the cursor.
+func (p *tagPrompt) setTagWord(tag string) {
+	before, _, after := p.tagWord()
+	p.tagInput.SetValue(before + tag + after)
+	p.tagInput.SetCursor(len([]rune(before + tag)))
+}
+
+// offerTags lists the tags in use that match the word at the cursor, best
+// first, without those already in the input. The typed word stays on top, so
+// a new tag can be like one in use.
+func (p *tagPrompt) offerTags() {
+	_, word, _ := p.tagWord()
+	have := parseTags(p.tagInput.Value())
+	free := slices.DeleteFunc(slices.Clone(p.tagsInUse), func(t string) bool { return slices.Contains(have, t) })
+	p.tagPick = nil
+	matches := fuzzy.Find(strings.TrimLeft(word, "#"), free)
+	if len(matches) == 0 {
+		return
+	}
+	options := []fieldOption{{Value: word, Display: word + " (as typed)"}}
+	for _, mt := range matches {
+		options = append(options, fieldOption{Value: mt.Str, Display: mt.Str})
+	}
+	p.tagPick = newOptionPickerPopup("", "Tags in use", word, options)
+}
+
+func (p *tagPrompt) tagView(w, h int, crumb string) string {
+	keys := "↵ save  Esc cancel"
+	if p.tagPick != nil {
+		keys = "↵ save  Ctrl+j/k pick  Esc cancel"
+	}
+	return renderPromptModal(w, h, breadcrumbTitle(crumb+" > "+p.tagHost, "Tags"),
+		"Separate tags with spaces or commas. Search for one with #tag.", p.tagInput, keys, p.tagPick)
+}
+
+func isTagSep(r rune) bool { return r == ',' || unicode.IsSpace(r) }
 
 // parseTags splits what the user typed into tags, each once. Spaces and
 // commas separate tags, and a tag can start with "#", as in a search.
 func parseTags(text string) []string {
 	var tags []string
-	for _, w := range strings.FieldsFunc(text, func(r rune) bool { return r == ',' || unicode.IsSpace(r) }) {
+	for _, w := range strings.FieldsFunc(text, isTagSep) {
 		if w = strings.TrimLeft(w, "#"); w != "" && !slices.Contains(tags, w) {
 			tags = append(tags, w)
 		}

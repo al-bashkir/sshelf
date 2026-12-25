@@ -93,7 +93,7 @@ func (s *listScreen) overlayView(helpTitle string, help func() helpMap, cmdHint 
 	case s.showHelp:
 		return renderHelpModalWithVP(s.width, s.height, helpTitle, help(), &s.helpVP), true
 	case s.cmdPrompt:
-		return renderPromptModal(s.width, s.height, breadcrumbTitle(s.cmdPromptCrumb, "Command"), cmdHint, s.cmdInput, "⏎ connect  Esc cancel"), true
+		return renderPromptModal(s.width, s.height, breadcrumbTitle(s.cmdPromptCrumb, "Command"), cmdHint, s.cmdInput, "⏎ connect  Esc cancel", nil), true
 	case s.confirmConnect:
 		box := connectConfirmBox(max(0, s.width-4), s.confirmConnectHosts, s.confirmConnectPerWindow)
 		return lipgloss.Place(s.width, s.height, lipgloss.Center, lipgloss.Center, box), true

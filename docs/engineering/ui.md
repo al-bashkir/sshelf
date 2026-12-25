@@ -53,7 +53,8 @@ There are two kinds of "modal" UX:
 - Examples:
   - Help popup: `showHelp`
   - Command popup (`Ctrl+o`): `cmdPrompt` + `cmdInput`
-  - Tags popup (`t`, Hosts and Group Hosts): `tagPrompt` in `internal/ui/tags.go`
+  - Tags popup (`t`, Hosts and Group Hosts): `tagPrompt` in `internal/ui/tags.go`.
+    Its list of tags in use is the `optionPickerPopup` of the forms
   - Confirm flags in list models (`confirmQuit`, `confirmDelete`, `confirmRemove`, `confirmConnect`)
 
 This split is why navigation can feel non-obvious: not every popup changes `appModel.screen`.

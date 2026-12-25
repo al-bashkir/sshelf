@@ -42,8 +42,9 @@ func pickerStatusLine(left string, l *list.Model, query string, t toast) string 
 
 // renderPromptModal renders a one-line prompt as a modal overlay: "connect
 // with remote command", or the tags of a host. description is the text above
-// the input; keys are the key hints below it.
-func renderPromptModal(totalW, totalH int, title, description string, input textinput.Model, keys string) string {
+// the input; keys are the key hints below it. pick, when not nil, opens under
+// the hints: the box grows down for it, so the input stays on its row.
+func renderPromptModal(totalW, totalH int, title, description string, input textinput.Model, keys string, pick *optionPickerPopup) string {
 	mw, mh := modalSize(totalW, totalH, cmdPromptMaxW, cmdPromptMaxH, cmdPromptMarginW, cmdPromptMarginH)
 	var b strings.Builder
 	b.WriteString(description)
@@ -51,8 +52,16 @@ func renderPromptModal(totalW, totalH int, title, description string, input text
 	b.WriteString(input.View())
 	b.WriteString("\n")
 	b.WriteString(styledFooter(keys))
-	box := renderFocusedFrame(mw, mh, title, "", strings.TrimRight(b.String(), "\n"), "")
-	return placeCentered(totalW, totalH, box)
+	body := strings.TrimRight(b.String(), "\n")
+	box := renderFocusedFrame(mw, mh, title, "", body, "")
+	rows := min(cmdPromptPickRows, (totalH-cmdPromptMarginH)/2) // the room under the centered box
+	if pick == nil || rows < 1 {
+		return placeCentered(totalW, totalH, box)
+	}
+	top := (totalH - lipgloss.Height(box)) / 2
+	innerW, _ := frameInnerSize(mw, mh)
+	box = renderFocusedFrame(mw, mh, title, "", body+"\n"+pick.View(innerW, rows), "")
+	return lipgloss.Place(totalW, totalH, lipgloss.Center, lipgloss.Top, strings.Repeat("\n", top)+box)
 }
 
 // renderListEmptyState renders a centered empty-state message for a list view.

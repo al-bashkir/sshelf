@@ -21,6 +21,9 @@ const (
 	cmdPromptMarginW = 6
 	cmdPromptMarginH = 10
 
+	// cmdPromptPickRows is the most rows the list under a prompt shows.
+	cmdPromptPickRows = 6
+
 	// helpMaxBoxWidth is the maximum width for the help overlay box.
 	helpMaxBoxWidth = 88
 
