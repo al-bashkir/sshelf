@@ -64,6 +64,10 @@ install -Dpm 0644 _sshelf %{buildroot}%{_datadir}/zsh/site-functions/_sshelf
 %{_datadir}/zsh/site-functions/_sshelf
 
 %changelog
+* Fri Dec 25 2026 Pavel Aksenov <41126916+al-bashkir@users.noreply.github.com> - 0.7.0-1
+- Open a group with l and go back with h; in the group lists these keys no longer change the page
+- Pick a similar tag already in use with Ctrl+j and Ctrl+k while typing in the tags popup
+
 * Mon Dec 21 2026 Pavel Aksenov <41126916+al-bashkir@users.noreply.github.com> - 0.6.0-1
 - Show the groups as folders in the group picker, each subgroup under its parent
 - Pin groups with p, so they come first, and move them with K and J (or Shift+Up and Shift+Down)
