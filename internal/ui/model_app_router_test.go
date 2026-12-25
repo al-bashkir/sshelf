@@ -1273,6 +1273,34 @@ func TestRouterSubgroupNavigation(t *testing.T) {
 	wantScreen(t, m, screenGroups)
 }
 
+// l goes into groups and h comes back out, each time to the row it left.
+func TestRouterHLWalkTheGroups(t *testing.T) {
+	m := routerApp(t)
+	m.opts.Inventory.Groups = append(m.opts.Inventory.Groups,
+		config.Group{Name: "aa", Parent: "stage"}, config.Group{Name: "zz", Parent: "stage"})
+	m.groups.Refresh(m.opts.Inventory)
+	m.Update(switchScreenMsg{to: screenGroups})
+	press := func(keys ...string) {
+		for _, k := range keys {
+			_, cmd := m.Update(hk(k))
+			deliver(m, cmd)
+		}
+	}
+	press("j", "l", "j", "l")
+	if got := m.breadcrumb(); got != "Groups > stage > zz" {
+		t.Fatalf("j l j l is in %q, want Groups > stage > zz", got)
+	}
+	press("h")
+	if r, ok := m.gh.list.SelectedItem().(groupRow); m.breadcrumb() != "Groups > stage" || !ok || r.name != "zz" {
+		t.Fatalf("h is in %q on %v, want Groups > stage on zz", m.breadcrumb(), m.gh.list.SelectedItem())
+	}
+	press("h")
+	wantScreen(t, m, screenGroups)
+	if got := currentGroup(m.groups); got != "stage" {
+		t.Fatalf("h h is on %q, want stage", got)
+	}
+}
+
 func TestRouterGroupFormReturnsWhereItOpened(t *testing.T) {
 	t.Run("cancel goes back inside the group", func(t *testing.T) {
 		m := withAPI(t)

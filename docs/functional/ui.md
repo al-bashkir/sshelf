@@ -54,7 +54,7 @@ Groups:
 - `y` copy group.
 - `p` pin or unpin the group. Pinned groups come first and show a ★.
 - `K` / `J`, or `Shift+Up` / `Shift+Down`, move the group up or down. A pinned group moves among the pinned groups, another group among the others. Groups that never moved sort by name, after those that did. Not in a search: there the best match comes first.
-- `Enter` open group hosts.
+- `Enter` or `l` open group hosts. `h` does nothing here: this is the top level. In Groups and Group Hosts, `h` and `l` do not change the page; `Left` / `Right` and `PgUp` / `PgDn` do.
 - `C` connect all.
 - `Ctrl+o` connect all with custom command.
 - `o` open all in one tmux window with panes.
@@ -64,15 +64,15 @@ Groups:
 Group Hosts:
 
 - An open group looks like a folder: its subgroups come first, as rows like the Groups tab (name and host count), then its hosts. A search filters both. The breadcrumb shows the path: `Groups > prod > web`.
-- On a subgroup row: `Enter` opens it, `C` connects all its hosts, `o` opens them in panes, `Ctrl+o` connects with a command, `e` edits it, `d` deletes it with its subgroups (confirm), `y` copies it, `p` pins it, `K` / `J` move it among the subgroups. Selected hosts win over the row for `o` and `Ctrl+o`.
-- On a host row: the same multi-select/connect keys as Hosts (Enter, O, Space, Ctrl+a, Ctrl+d, Ctrl+o, o). `C` connects every host of the open group and its subgroups.
+- On a subgroup row: `Enter` or `l` opens it, `C` connects all its hosts, `o` opens them in panes, `Ctrl+o` connects with a command, `e` edits it, `d` deletes it with its subgroups (confirm), `y` copies it, `p` pins it, `K` / `J` move it among the subgroups. Selected hosts win over the row for `o` and `Ctrl+o`.
+- On a host row: the same multi-select/connect keys as Hosts (Enter, O, Space, Ctrl+a, Ctrl+d, Ctrl+o, o). `C` connects every host of the open group and its subgroups. `l` does nothing on a host: it never connects.
 - `n` new subgroup inside the open group. It inherits the settings it leaves empty.
 - `a` add hosts (picker).
 - `c` custom host + connect.
 - `d` remove host(s) from group (confirm).
 - `e` edit host config.
 - `y` copy host config.
-- `Esc` goes up one level, with the cursor on the group you came from; from a top-level group it goes back to Groups.
+- `Esc`, or `h` or `q` in the list, goes up one level, with the cursor on the group you came from; from a top-level group it goes back to Groups. With hosts selected or a search typed, it clears those first.
 
 Connect confirmation:
 

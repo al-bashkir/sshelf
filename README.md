@@ -67,6 +67,7 @@ Key bindings:
 | Key | Action |
 |---|---|
 | `Enter` | Connect current/selected host, or open selected group |
+| `l`, `h` | In groups: open the group under the cursor / go back |
 | `Space` | Toggle host selection |
 | `Ctrl+A` | Select all |
 | `Ctrl+D` | Clear selection |
@@ -250,7 +251,7 @@ window_name = ""         # optional tmux window name; empty uses the group name
 
 For single-host connections, SSH settings are `defaults` → matching `[[hosts]]` override. For group connections, they are `defaults` → matching `[[hosts]]` override → `[[groups]]` override.
 
-Groups can sit inside groups: open a group and press `n` to make a subgroup, set `parent` to the path of another group (`prod`, `prod/web`), or use the `Parent` picker in the group form. An open group shows its subgroups above its hosts; `Enter` opens a subgroup and `Esc` goes up. Only groups in the same parent need different names. A subgroup inherits the settings it leaves empty from its parent (except `window_name`), and a parent group connects the hosts of all its subgroups.
+Groups can sit inside groups: open a group and press `n` to make a subgroup, set `parent` to the path of another group (`prod`, `prod/web`), or use the `Parent` picker in the group form. An open group shows its subgroups above its hosts; `Enter` or `l` opens a subgroup and `Esc` or `h` goes up. Only groups in the same parent need different names. A subgroup inherits the settings it leaves empty from its parent (except `window_name`), and a parent group connects the hosts of all its subgroups.
 
 ## Limits
 

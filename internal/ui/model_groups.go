@@ -55,7 +55,7 @@ func newGroupsModel(opts Options) *groupsModel {
 	l := list.New(items, list.NewDefaultDelegate(), 0, 0)
 	l.SetDelegate(groupsDelegate{})
 	l.Title = "Groups"
-	return &groupsModel{listScreen: newListScreen(opts, l), allRows: rows, rows: rows}
+	return &groupsModel{listScreen: newGroupListScreen(opts, l), allRows: rows, rows: rows}
 }
 
 func (m *groupsModel) setRows(rows []groupRow) {
@@ -104,7 +104,7 @@ func (m *groupsModel) overlayKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 
 func (m *groupsModel) keyActions() []keyAction {
 	km := m.keymap
-	return append(m.arrangeActions(), []keyAction{
+	return append(m.groupRowActions(), []keyAction{
 		{keys: km.HostsTab, run: func() tea.Cmd { return msgCmd(switchScreenMsg{to: screenHosts}) }},
 		{keys: km.Settings, run: func() tea.Cmd { return msgCmd(openDefaultsFormMsg{returnTo: screenGroups}) }},
 		{keys: km.Quit, inList: true, run: func() tea.Cmd {
@@ -161,7 +161,7 @@ func (m *groupsModel) enter() tea.Cmd {
 	if m.acceptQuery(m.applyFilter) {
 		return nil
 	}
-	return m.onRow(func(r groupRow) tea.Cmd { return msgCmd(openGroupHostsMsg{index: r.index}) })()
+	return m.onRow(openGroupCmd)()
 }
 
 func (m *groupsModel) openCmdPrompt(r groupRow) tea.Cmd {
@@ -218,6 +218,7 @@ func (m *groupsModel) helpKeys() helpMap {
 			{title: "Navigation", keys: []key.Binding{
 				m.list.KeyMap.CursorUp,
 				m.list.KeyMap.CursorDown,
+				m.keymap.OpenGroup,
 				m.list.KeyMap.PrevPage,
 				m.list.KeyMap.NextPage,
 				m.list.KeyMap.GoToStart,
