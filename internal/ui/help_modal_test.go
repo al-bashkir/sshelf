@@ -21,6 +21,16 @@ func hostsHelp(w, h int) *hostsModel {
 	return m
 }
 
+func wantHelp(t *testing.T, keys helpMap, want ...string) {
+	t.Helper()
+	got := ansi.Strip(renderHelpSections(keys.sections))
+	for _, w := range want {
+		if !strings.Contains(got, w) {
+			t.Fatalf("help lacks %q:\n%s", w, got)
+		}
+	}
+}
+
 func TestHelpSectionsSkipDisabledKeys(t *testing.T) {
 	kept := key.NewBinding(key.WithKeys("y"), key.WithHelp("y", "kept"))
 	gone := key.NewBinding(key.WithKeys("x"), key.WithHelp("x", "gone"), key.WithDisabled())

@@ -131,6 +131,35 @@ func TestGroupHostsSubgroupKeys(t *testing.T) {
 	})
 }
 
+func TestGroupHostsHL(t *testing.T) {
+	t.Run("l opens a subgroup", func(t *testing.T) {
+		if got := msgOf(on(subgroups(), "j", "l")); got != (openGroupHostsMsg{index: 2}) {
+			t.Fatalf("l on web gave %#v, want web opened", got)
+		}
+	})
+	t.Run("l on a host does not connect or page", func(t *testing.T) {
+		m := subgroups()
+		m.Update(tea.WindowSizeMsg{Width: 100, Height: 12}) // 4 rows a page
+		if cmd := on(m, "j", "j", "l"); cmd != nil || len(m.execCmd) != 0 || m.currentHost() != "alpha" {
+			t.Fatalf("l on alpha: cmd=%v exec=%q cursor on %v, want nothing", cmd != nil, m.execCmd, m.list.SelectedItem())
+		}
+	})
+	t.Run("h goes back like esc", func(t *testing.T) {
+		m := subgroups()
+		if cmd := on(m, "ctrl+a", "h"); cmd != nil || len(m.selected) != 0 {
+			t.Fatalf("h with a selection: cmd=%v selected=%v, want only the selection cleared", cmd != nil, m.selected)
+		}
+		if got := msgOf(on(m, "h")); got != (switchScreenMsg{to: screenGroups}) {
+			t.Fatalf("h gave %#v, want Groups", got)
+		}
+	})
+	t.Run("help shows them, and not as page keys", func(t *testing.T) {
+		m := subgroups()
+		m.Update(tea.WindowSizeMsg{Width: 100, Height: 12}) // 2 pages: on one, help hides the page keys
+		wantHelp(t, m.helpKeys(), "  l  open group\n", "  h  back\n", "  ←/pgup  prev page\n", "  →/pgdn  next page\n")
+	})
+}
+
 func TestGroupHostsConnectsASubgroupRow(t *testing.T) {
 	t.Run("C on a group row connects that group", func(t *testing.T) {
 		m := subgroups()

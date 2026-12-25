@@ -41,7 +41,7 @@ func newGroupHostsModel(opts Options, groupIndex int) *groupHostsModel {
 	l.Title = "Group: " + g.Name
 	m := &groupHostsModel{
 		hostSelectList: newHostSelectList(g.Hosts),
-		listScreen:     newListScreen(opts, l),
+		listScreen:     newGroupListScreen(opts, l),
 		groupIndex:     groupIndex,
 		group:          g,
 		subgroups:      subgroups,
@@ -96,7 +96,7 @@ func (m *groupHostsModel) removeKey(msg tea.KeyMsg) tea.Cmd {
 
 func (m *groupHostsModel) keyActions() []keyAction {
 	km := m.keymap
-	return slices.Concat(m.selectionActions(km), m.arrangeActions(), []keyAction{
+	return slices.Concat(m.selectionActions(km), m.groupRowActions(), []keyAction{
 		{keys: km.HostsTab, run: func() tea.Cmd { return msgCmd(switchScreenMsg{to: screenHosts}) }},
 		{keys: km.GroupsTab, run: func() tea.Cmd { return msgCmd(switchScreenMsg{to: screenGroups}) }},
 		{keys: km.Settings, run: func() tea.Cmd { return msgCmd(openDefaultsFormMsg{returnTo: screenGroupHosts}) }},
@@ -107,6 +107,7 @@ func (m *groupHostsModel) keyActions() []keyAction {
 		{keys: km.DeleteGroup, inList: true, run: m.byRow(func(r groupRow) tea.Cmd { return m.askDelete(r, &m.toast) }, m.askRemove)},
 		{keys: km.Esc, run: m.back},
 		{keys: km.Quit, inList: true, run: m.back},
+		{keys: km.Back, inList: true, run: m.back},
 		{keys: km.ConnectCmd, inList: true, run: m.byTarget(
 			func(r groupRow) tea.Cmd { return m.openCmdPromptTitled(groupTrail(m.opts.Inventory.Groups[r.index])) },
 			func() tea.Cmd { return m.openCmdPromptFor(groupTrail(m.group), m.hostsToOpen()) })},
@@ -170,7 +171,7 @@ func (m *groupHostsModel) byTarget(onGroup func(groupRow) tea.Cmd, onHosts func(
 	}
 }
 
-// back is Esc, or q in the list: blur search, clear the selection, clear
+// back is Esc, or q or h in the list: blur search, clear the selection, clear
 // the search, and only then go up: to the parent group with the cursor on
 // this one, or to Groups.
 func (m *groupHostsModel) back() tea.Cmd {
@@ -208,7 +209,7 @@ func (m *groupHostsModel) enter() tea.Cmd {
 		return nil
 	}
 	return m.byRow(
-		func(r groupRow) tea.Cmd { return msgCmd(openGroupHostsMsg{index: r.index}) },
+		openGroupCmd,
 		func() tea.Cmd {
 			m.toast = toast{}
 			return m.connect(m.hostsToOpen(), m.opts, &m.group, false, "")
@@ -278,6 +279,8 @@ func (m *groupHostsModel) helpKeys() helpMap {
 			{title: "Navigation", keys: []key.Binding{
 				m.list.KeyMap.CursorUp,
 				m.list.KeyMap.CursorDown,
+				m.keymap.OpenGroup,
+				m.keymap.Back,
 				m.list.KeyMap.PrevPage,
 				m.list.KeyMap.NextPage,
 				m.list.KeyMap.GoToStart,

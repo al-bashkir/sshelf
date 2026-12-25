@@ -81,7 +81,7 @@ const (
 Navigation graph (simplified):
 
 ```text
-screenHosts  <-- Alt+1/Alt+2 -->  screenGroups  ---- Enter ---->  screenGroupHosts
+screenHosts  <-- Alt+1/Alt+2 -->  screenGroups  --- Enter/l --->  screenGroupHosts
     |  Alt+3                          |  Alt+3                     |
     v                             v                             |
 screenDefaultsForm           screenDefaultsForm                  |
@@ -98,8 +98,8 @@ screenGroups/screenGroupHosts -- c --> screenCustomHost -- connect/cancel --> re
 
 screenGroups/screenGroupHosts -- n/e/y --> screenGroupForm -- save/cancel --> returnTo (formReturnTo)
 
-screenGroupHosts -- Enter on a subgroup --> screenGroupHosts (the subgroup)
-screenGroupHosts -- Esc --> screenGroupHosts (the parent, cursor on the child) or screenGroups (top level)
+screenGroupHosts -- Enter/l on a subgroup --> screenGroupHosts (the subgroup)
+screenGroupHosts -- Esc/h --> screenGroupHosts (the parent, cursor on the child) or screenGroups (top level)
 ```
 
 Notes:

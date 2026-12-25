@@ -6,6 +6,7 @@ import (
 
 	"github.com/al-bashkir/sshelf/internal/config"
 
+	"github.com/charmbracelet/bubbles/list"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/sahilm/fuzzy"
 )
@@ -30,9 +31,23 @@ type pinGroupMsg struct{ index int }
 
 type moveGroupMsg struct{ index, by int }
 
-// arrangeActions are the keys that pin the group under the cursor and move
-// it in its list. On a host row they do nothing.
-func (s *listScreen) arrangeActions() []keyAction {
+// newGroupListScreen is a list screen where h and l are not page keys: they
+// go back and open a group.
+func newGroupListScreen(opts Options, l list.Model) listScreen {
+	s := newListScreen(opts, l)
+	km := &s.list.KeyMap
+	km.PrevPage.SetKeys("left", "pgup")
+	km.PrevPage.SetHelp("←/pgup", "prev page")
+	km.NextPage.SetKeys("right", "pgdown")
+	km.NextPage.SetHelp("→/pgdn", "next page")
+	return s
+}
+
+func openGroupCmd(r groupRow) tea.Cmd { return msgCmd(openGroupHostsMsg{index: r.index}) }
+
+// groupRowActions are the keys that open the group under the cursor, pin it
+// and move it in its list. On a host row they do nothing.
+func (s *listScreen) groupRowActions() []keyAction {
 	onGroup := func(f func(groupRow) tea.Cmd) func() tea.Cmd {
 		return func() tea.Cmd {
 			if r, ok := s.list.SelectedItem().(groupRow); ok {
@@ -51,6 +66,7 @@ func (s *listScreen) arrangeActions() []keyAction {
 		})
 	}
 	return []keyAction{
+		{keys: s.keymap.OpenGroup, inList: true, run: onGroup(openGroupCmd)},
 		{keys: s.keymap.PinGroup, inList: true, run: onGroup(func(r groupRow) tea.Cmd { return msgCmd(pinGroupMsg{index: r.index}) })},
 		{keys: s.keymap.MoveUp, inList: true, run: move(-1)},
 		{keys: s.keymap.MoveDown, inList: true, run: move(+1)},

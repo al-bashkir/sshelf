@@ -74,7 +74,7 @@ func TestGroupsKeysOpenOtherScreens(t *testing.T) {
 }
 
 func TestGroupsKeysWithoutGroup(t *testing.T) {
-	for _, k := range []string{"e", "a", "c", "enter", "d", "ctrl+o"} {
+	for _, k := range []string{"e", "a", "c", "enter", "l", "d", "ctrl+o"} {
 		m := groupsScreen(noGroups)
 		if cmd := on(m, k); cmd != nil || m.confirmDelete || m.cmdPrompt {
 			t.Fatalf("%q with no group: cmd=%v delete=%v prompt=%v, want nothing", k, cmd != nil, m.confirmDelete, m.cmdPrompt)
@@ -89,7 +89,7 @@ func TestGroupsKeysWithoutGroup(t *testing.T) {
 }
 
 func TestGroupsListKeysTypeInSearch(t *testing.T) {
-	for _, k := range []string{"n", "e", "a", "c", "d", "C", "o", "y", "q", "p", "J", "K"} {
+	for _, k := range []string{"n", "e", "a", "c", "d", "C", "o", "y", "q", "p", "J", "K", "h", "l"} {
 		m := groupsScreen(nil)
 		on(m, "/", k)
 		if m.search.Value() != k || m.confirmDelete || m.quitting || len(m.execCmd) != 0 {
@@ -279,6 +279,25 @@ func TestGroupsVimNav(t *testing.T) {
 	if on(m, "G", "g", "tab", "tab", "g"); currentGroup(m) != "web" {
 		t.Fatalf("g, tab, tab, g: on %q, want web (one g is not gg)", currentGroup(m))
 	}
+}
+
+func TestGroupsHL(t *testing.T) {
+	m := groupsScreen(func(o *Options) {
+		for _, n := range []string{"x1", "x2", "x3"} {
+			o.Inventory.Groups = append(o.Inventory.Groups, config.Group{Name: n})
+		}
+	})
+	m.Update(tea.WindowSizeMsg{Width: 100, Height: 12}) // 4 rows a page
+	if got := msgOf(on(m, "l")); got != (openGroupHostsMsg{index: 1}) {
+		t.Fatalf("l on db gave %#v, want db opened", got)
+	}
+	on(m, "right") // page 2
+	was := currentGroup(m)
+	if cmd := on(m, "h"); cmd != nil || was == "db" || currentGroup(m) != was {
+		t.Fatalf("h at the top level: cmd=%v, moved from %q to %q; want nothing", cmd != nil, was, currentGroup(m))
+	}
+
+	wantHelp(t, m.helpKeys(), "  l  open group\n", "  ←/pgup  prev page\n", "  →/pgdn  next page\n")
 }
 
 func TestGroupsToastMsg(t *testing.T) {
